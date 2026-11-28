@@ -10,7 +10,7 @@ avec un document client de 3 pages au maximum.
 | Tableau de bord | `/estimateur` | Compteurs (créées, envoyées, brouillons), segments disponibles ou à actualiser, dernières estimations |
 | Nouvelle estimation | `/estimateur/nouvelle` | Parcours en 6 étapes : propriétaire (CRM) → logement → données de marché → finances → personnalisation → aperçu |
 | Historique | `/estimateur/historique` | Filtres, statuts, ouvrir / modifier un brouillon / nouvelle version / dupliquer / archiver |
-| Base marché | `/estimateur/marche` | Segments PriceLabs, import de captures, validation, versions, comparables, quartiers et alias |
+| Base marché | `/estimateur/marche` | Segments PriceLabs, import de rapports PDF ou de captures, validation, versions, comparables, quartiers et alias |
 | Suivi | `/estimateur/suivi` | Temps de création, taux d'envoi, conversions en rendez-vous et mandats, par commercial, quartier et modèle |
 | Paramètres | `/estimateur/parametres` | Financiers, commerciaux, document, données/IA, offres, témoignages (modifiables par un administrateur) |
 | Document | `/estimation/[id]` | Ancien modèle (4 pages) pour les estimations existantes, nouveau modèle (3 pages) pour les autres |
@@ -57,9 +57,15 @@ Coller `supabase/migrations/0015_estimateur_v2.sql` dans Supabase > SQL Editor, 
 Architecture : `src/lib/marche/ia/fournisseur.ts` (contrat indépendant du fournisseur), `claude.ts` (adaptateur),
 `consignes.ts` (consignes), `src/app/api/estimateur/extraction/route.ts` (route serveur, 300 s max).
 
+### Sources acceptées
+Rapports PDF exportés de PriceLabs (30 pages au maximum, sans mot de passe) et captures PNG, JPEG ou WEBP : 15 Mo par fichier,
+10 fichiers par import. Le format est vérifié d'après le contenu réel du fichier. Une lecture par l'IA accepte au total 24 Mo
+et 100 pages. Les PDF sont envoyés tels quels au service d'IA (texte et pages), les images sont redimensionnées.
+Script à appliquer après le 0015 : `supabase/migrations/0016_estimateur_pdf.sql`.
+
 ### Stockage
-Dossier privé `marche` (captures et photos de comparables) : 15 Mo par fichier, PNG/JPEG/WEBP uniquement, contenu vérifié
-par le serveur. Photos des logements : dossier privé `estimations` (existant).
+Dossier privé `marche` (sources et photos de comparables) : 15 Mo par fichier, PDF/PNG/JPEG/WEBP (photos de comparables :
+images uniquement), contenu vérifié par le serveur. Photos des logements : dossier privé `estimations` (existant).
 
 ## 4. Tests
 - `npm test` : lecture des nombres, extraction (test 10), recherche de segments (tests 3 et 4), calcul (tests 5 et 6),
@@ -95,3 +101,4 @@ drop policy if exists estimations_suppression on public.estimations;
 create policy estimations_suppression on public.estimations for delete to authenticated using (public.est_admin());
 ```
 Le dossier de stockage `marche` se supprime depuis Supabase > Storage après l'avoir vidé.
+Le script 0016 n'a pas besoin de retour arrière séparé (il ne fait qu'élargir les formats acceptés).

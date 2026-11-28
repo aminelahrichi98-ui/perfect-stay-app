@@ -4,9 +4,10 @@ import { createHash, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { droitEstimateur, UUID } from "@/lib/estimation/acces";
 import { champsBloquants, controlerDonnees } from "@/lib/marche/extraction";
-import { MAX_CAPTURES, TAILLE_MAX_CAPTURE, TYPES_CAPTURE, verifierCapture } from "@/lib/marche/images";
+import { estImage, MAX_SOURCES, TAILLE_MAX_SOURCE, TYPES_IMAGE, TYPES_SOURCE } from "@/lib/marche/fichiers";
 import { cle } from "@/lib/marche/nombres";
 import { SchemaDonneesMarche, type DonneesMarche } from "@/lib/marche/schema";
+import { verifierSource } from "@/lib/marche/sources";
 import { BUCKET_MARCHE, COLONNES_COMPARABLE, COLONNES_VERSION, normaliserComparable, normaliserVersion, versionVersDonnees, type LigneQuartier, type LigneSegment } from "@/lib/marche/serveur";
 import { verifierDoublon, type ResumeVersion } from "@/lib/marche/versions";
 import { nomSur, supprimer, telecharger, urlEnvoiSigne } from "@/lib/stockage";
@@ -23,9 +24,9 @@ export type FichierAnnonce = { nom: string; taille: number; type: string };
 export async function preparerEnvoiCaptures(p: { importId?: string; segmentId?: string; fichiers: FichierAnnonce[] }): Promise<Retour<{ importId: string; envois: { chemin: string; token: string }[] }>> {
   const u = await droitEstimateur();
   if (!u) return REFUS;
-  if (!p.fichiers.length || p.fichiers.length > MAX_CAPTURES) return { erreur: `De 1 à ${MAX_CAPTURES} captures à la fois.` };
-  if (p.fichiers.some((f) => !(TYPES_CAPTURE as readonly string[]).includes(f.type))) return { erreur: "Formats acceptés : PNG, JPEG ou WEBP." };
-  if (p.fichiers.some((f) => !(f.taille > 0) || f.taille > TAILLE_MAX_CAPTURE)) return { erreur: "Une capture est trop lourde (15 Mo au maximum)." };
+  if (!p.fichiers.length || p.fichiers.length > MAX_SOURCES) return { erreur: `De 1 à ${MAX_SOURCES} fichiers à la fois.` };
+  if (p.fichiers.some((f) => !(TYPES_SOURCE as readonly string[]).includes(f.type))) return { erreur: "Formats acceptés : PDF, PNG, JPEG ou WEBP." };
+  if (p.fichiers.some((f) => !(f.taille > 0) || f.taille > TAILLE_MAX_SOURCE)) return { erreur: "Un fichier est trop lourd (15 Mo au maximum)." };
   const supabase = await createClient();
 
   let importId = p.importId;
@@ -34,7 +35,7 @@ export async function preparerEnvoiCaptures(p: { importId?: string; segmentId?: 
     const { data: imp } = await supabase.from("marche_imports").select("statut").eq("id", importId).maybeSingle();
     if (!imp || imp.statut === "valide" || imp.statut === "abandonne") return { erreur: "Cet import est clos : commencez un nouvel import." };
     const { count } = await supabase.from("marche_captures").select("id", { count: "exact", head: true }).eq("import_id", importId);
-    if ((count ?? 0) + p.fichiers.length > MAX_CAPTURES) return { erreur: `${MAX_CAPTURES} captures au maximum par import.` };
+    if ((count ?? 0) + p.fichiers.length > MAX_SOURCES) return { erreur: `${MAX_SOURCES} fichiers au maximum par import.` };
   } else {
     const segmentId = p.segmentId && UUID.test(p.segmentId) ? p.segmentId : null;
     const { data, error } = await supabase.from("marche_imports").insert({ created_by: u.id, segment_id: segmentId }).select("id").single();
@@ -53,7 +54,7 @@ export async function preparerEnvoiCaptures(p: { importId?: string; segmentId?: 
 export async function enregistrerCaptures(importId: string, fichiers: { chemin: string; nom: string }[]): Promise<Retour<{ refusees: string[] }>> {
   const u = await droitEstimateur();
   if (!u) return REFUS;
-  if (!UUID.test(importId) || !fichiers.length || fichiers.length > MAX_CAPTURES) return { erreur: "Envoi invalide." };
+  if (!UUID.test(importId) || !fichiers.length || fichiers.length > MAX_SOURCES) return { erreur: "Envoi invalide." };
   const prefixe = `imports/${importId}/`;
   if (fichiers.some((f) => !f.chemin.startsWith(prefixe) || f.chemin.includes("..") || !/^[A-Za-z0-9/._-]+$/.test(f.chemin))) return { erreur: "Chemin de fichier invalide." };
   const supabase = await createClient();
@@ -69,9 +70,9 @@ export async function enregistrerCaptures(importId: string, fichiers: { chemin: 
     try {
       const contenu = await telecharger(BUCKET_MARCHE, f.chemin);
       const empreinte = createHash("sha256").update(contenu).digest("hex");
-      const v = await verifierCapture(contenu);
+      const v = await verifierSource(contenu);
       if ("erreur" in v || vus.has(empreinte)) {
-        refusees.push(`${nom} : ${"erreur" in v ? v.erreur : "capture en double"}`);
+        refusees.push(`${nom} : ${"erreur" in v ? v.erreur : "fichier en double"}`);
         await supprimer(BUCKET_MARCHE, [f.chemin]);
         continue;
       }
@@ -377,7 +378,7 @@ export async function preparerPhotoComparable(comparableId: string, f: FichierAn
   const u = await droitEstimateur();
   if (!u) return REFUS;
   if (!UUID.test(comparableId)) return { erreur: "Annonce introuvable." };
-  if (!(TYPES_CAPTURE as readonly string[]).includes(f.type) || !(f.taille > 0) || f.taille > 8 * 1024 * 1024) return { erreur: "Photo PNG, JPEG ou WEBP de 8 Mo au maximum." };
+  if (!(TYPES_IMAGE as readonly string[]).includes(f.type) || !(f.taille > 0) || f.taille > 8 * 1024 * 1024) return { erreur: "Photo PNG, JPEG ou WEBP de 8 Mo au maximum." };
   try {
     return await urlEnvoiSigne(BUCKET_MARCHE, `comparables/${comparableId}/${randomUUID()}-${nomSur(f.nom)}`);
   } catch {
@@ -389,10 +390,10 @@ export async function enregistrerPhotoComparable(comparableId: string, chemin: s
   const u = await droitEstimateur();
   if (!u) return REFUS;
   if (!UUID.test(comparableId) || !chemin.startsWith(`comparables/${comparableId}/`) || chemin.includes("..")) return { erreur: "Photo invalide." };
-  const v = await verifierCapture(await telecharger(BUCKET_MARCHE, chemin).catch(() => Buffer.alloc(0)));
-  if ("erreur" in v) {
+  const v = await verifierSource(await telecharger(BUCKET_MARCHE, chemin).catch(() => Buffer.alloc(0)));
+  if ("erreur" in v || !estImage(v.type)) {
     await supprimer(BUCKET_MARCHE, [chemin]);
-    return { erreur: v.erreur };
+    return { erreur: "erreur" in v ? v.erreur : "La photo d'une annonce doit être une image (PNG, JPEG ou WEBP)." };
   }
   const supabase = await createClient();
   const { data: avant } = await supabase.from("marche_comparables").select("photo_chemin").eq("id", comparableId).maybeSingle();

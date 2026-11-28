@@ -3,9 +3,10 @@
   ne dépend que de ce type, jamais d'un SDK particulier.
 */
 import type { ExtractionIA } from "../extraction.ts";
+import type { TypeSource } from "../fichiers.ts";
 
-export type TypeImage = "image/png" | "image/jpeg" | "image/webp";
-export type CaptureIA = { numero: number; type: TypeImage; donnees: Buffer };
+/** Une source à lire : capture d'écran (image) ou rapport PDF, numérotée dans l'ordre de l'import. */
+export type CaptureIA = { numero: number; type: TypeSource; donnees: Buffer; pages: number };
 
 export type CodeErreurIA = "non_configure" | "cle_invalide" | "refus" | "limite" | "surcharge" | "trop_long" | "format" | "reseau" | "autre";
 export type ResultatIA =

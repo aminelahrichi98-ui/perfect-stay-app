@@ -66,7 +66,7 @@ export default async function PageBaseMarche({ searchParams }: { searchParams: P
           {modifiable ? <SaisieManuelle /> : null}
           {modifiable ? (
             <Link href="/estimateur/marche/import" className={buttonClass("primary", "sm")}>
-              <Upload className="h-4 w-4" /> Importer des captures
+              <Upload className="h-4 w-4" /> Importer (PDF ou captures)
             </Link>
           ) : null}
         </div>
@@ -173,7 +173,7 @@ export default async function PageBaseMarche({ searchParams }: { searchParams: P
         <Card className="grid place-items-center gap-3 px-6 py-14 text-center">
           <Database className="h-8 w-8 text-ink-3" />
           <p className="max-w-md text-ink-2">
-            {segments?.length ? "Aucun segment ne correspond à ces filtres." : "La base marché est vide. Importez des captures PriceLabs pour créer le premier segment."}
+            {segments?.length ? "Aucun segment ne correspond à ces filtres." : "La base marché est vide. Importez un rapport PDF ou des captures PriceLabs pour créer le premier segment."}
           </p>
         </Card>
       )}

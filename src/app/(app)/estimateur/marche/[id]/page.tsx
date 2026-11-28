@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink, RefreshCw } from "lucide-react";
+import { ArrowLeft, ExternalLink, FileText, RefreshCw } from "lucide-react";
 import { Badge, buttonClass, Card, Notice, Select } from "@/components/ui";
 import { exigerAcces, peutModifier } from "@/lib/auth";
 import { aujourdhui } from "@/lib/dates";
@@ -40,7 +40,7 @@ export default async function PageSegment({ params, searchParams }: { params: Pr
   const ids = versions.map((v) => v.id);
   const [{ data: lignesComp }, { data: captures }, { data: usages }, { data: auteurs }] = await Promise.all([
     active ? supabase.from("marche_comparables").select(COLONNES_COMPARABLE).eq("version_id", active.id).order("ordre") : Promise.resolve({ data: [] }),
-    active?.import_id ? supabase.from("marche_captures").select("id, chemin, nom, ordre").eq("import_id", active.import_id).order("ordre") : Promise.resolve({ data: [] }),
+    active?.import_id ? supabase.from("marche_captures").select("id, chemin, nom, ordre, type_mime").eq("import_id", active.import_id).order("ordre") : Promise.resolve({ data: [] }),
     ids.length ? supabase.from("estimations").select("segment_version_id").in("segment_version_id", ids) : Promise.resolve({ data: [] }),
     supabase.from("profiles").select("id, prenom, nom"),
   ]);
@@ -78,7 +78,7 @@ export default async function PageSegment({ params, searchParams }: { params: Pr
         {modifiable ? (
           <div className="flex flex-wrap gap-2">
             <Link href={`/estimateur/marche/import?segment=${s.id}`} className={buttonClass("primary", "sm")}>
-              <RefreshCw className="h-4 w-4" /> Actualiser (nouvelles captures)
+              <RefreshCw className="h-4 w-4" /> Actualiser (nouveau PDF ou captures)
             </Link>
             {active ? <SaisieManuelle segmentId={s.id} libelle="Compléter / corriger" /> : null}
             <BoutonStatutSegment segmentId={s.id} statut={s.statut} />
@@ -155,8 +155,16 @@ export default async function PageSegment({ params, searchParams }: { params: Pr
                 {captures.map((c, i) => (
                   <li key={c.id}>
                     <a href={urls.get(c.chemin)} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border border-line">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={urls.get(c.chemin)} alt={`Capture ${i + 1}`} className="aspect-[4/3] w-full bg-sunken object-cover object-top" />
+                      {c.type_mime === "application/pdf" ? (
+                        <span className="grid aspect-[4/3] w-full place-items-center bg-sunken text-ink-3">
+                          <span className="flex flex-col items-center gap-1 text-xs">
+                            <FileText className="h-8 w-8" /> Rapport PDF
+                          </span>
+                        </span>
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={urls.get(c.chemin)} alt={`Source ${i + 1}`} className="aspect-[4/3] w-full bg-sunken object-cover object-top" />
+                      )}
                       <span className="block truncate px-2 py-1 text-xs text-ink-2">
                         {i + 1}. {c.nom}
                       </span>
@@ -165,7 +173,7 @@ export default async function PageSegment({ params, searchParams }: { params: Pr
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-ink-3">Saisie manuelle, sans capture enregistrée.</p>
+              <p className="text-sm text-ink-3">Saisie manuelle, sans fichier source enregistré.</p>
             )}
             {active.import_id ? (
               <Link href={`/estimateur/marche/import/${active.import_id}`} className="text-sm text-wine-700 underline underline-offset-2">

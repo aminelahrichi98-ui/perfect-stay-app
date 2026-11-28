@@ -52,7 +52,7 @@ import {
 import { EnvoiCaptures } from "../../envoi-captures";
 import { ChampNombre, ChampTexte, PreuveLigne, TroisEtats } from "./champs";
 
-type Capture = { id: string; numero: number; nom: string; url: string };
+type Capture = { id: string; numero: number; nom: string; url: string; type: string };
 type Props = {
   importId: string;
   statut: string;
@@ -376,12 +376,12 @@ export function Validation(p: Props) {
     <div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       {/* Captures (sources) */}
       <section
-        aria-label="Captures"
+        aria-label="Sources"
         className="space-y-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1"
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-display text-lg font-semibold tracking-tight">
-            Captures ({p.captures.length})
+            Sources ({p.captures.length})
           </h2>
           <span className="text-xs text-ink-3">
             Import du {p.creeLe}
@@ -393,12 +393,21 @@ export function Validation(p: Props) {
             key={c.id}
             className="overflow-hidden rounded-xl border border-line bg-surface"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={c.url}
-              alt={`Capture ${c.numero}`}
-              className="w-full bg-sunken"
-            />
+            {c.type === "application/pdf" ? (
+              // Rapport PDF : affiché par le lecteur du navigateur (lien « Ouvrir » si l'affichage intégré n'est pas possible)
+              <iframe
+                src={c.url}
+                title={`Source ${c.numero} : ${c.nom}`}
+                className="h-[70vh] min-h-96 w-full bg-sunken"
+              />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={c.url}
+                alt={`Source ${c.numero}`}
+                className="w-full bg-sunken"
+              />
+            )}
             <figcaption className="flex items-center gap-2 px-3 py-2 text-xs text-ink-2">
               <span className="min-w-0 flex-1 truncate">
                 {c.numero}. {c.nom}
@@ -409,15 +418,16 @@ export function Validation(p: Props) {
                 rel="noreferrer"
                 className={buttonClass("ghost", "sm", "h-8 px-2")}
               >
-                <ExternalLink className="h-3.5 w-3.5" /> Agrandir
+                <ExternalLink className="h-3.5 w-3.5" />{" "}
+                {c.type === "application/pdf" ? "Ouvrir" : "Agrandir"}
               </a>
               {!lecture ? (
                 <button
                   type="button"
                   className={buttonClass("ghost", "sm", "h-8 px-2")}
-                  aria-label="Retirer la capture"
+                  aria-label="Retirer le fichier"
                   onClick={() =>
-                    window.confirm("Retirer cette capture ?") &&
+                    window.confirm("Retirer ce fichier ?") &&
                     demarrer(async () => {
                       const r = await retirerCapture(c.id);
                       if (r.erreur !== undefined)
@@ -434,20 +444,20 @@ export function Validation(p: Props) {
         ))}
         {!p.captures.length ? (
           <Notice ton="info">
-            Aucune capture : saisie manuelle. Ajoutez des captures pour garder
-            la source des chiffres.
+            Aucun fichier : saisie manuelle. Ajoutez le rapport PDF ou des
+            captures pour garder la source des chiffres.
           </Notice>
         ) : null}
         {!lecture ? (
           <details className="rounded-xl border border-line bg-surface p-3">
             <summary className="cursor-pointer text-sm font-medium">
-              Ajouter des captures
+              Ajouter des fichiers (PDF ou captures)
             </summary>
             <div className="mt-3">
               <EnvoiCaptures
                 importId={p.importId}
                 dejaPresentes={p.captures.length}
-                libelle="Ajouter ces captures"
+                libelle="Ajouter ces fichiers"
                 onTermine={(_, refusees) => (
                   refusees.length &&
                     setMessage({
@@ -484,10 +494,10 @@ export function Validation(p: Props) {
                   <Sparkles className="h-4 w-4" />
                 )}
                 {extraction
-                  ? "Lecture des captures… (30 s à 1 min)"
+                  ? "Lecture des fichiers… (30 s à 2 min)"
                   : extraitIci
                     ? "Relancer la lecture"
-                    : "Lire les captures avec l'IA"}
+                    : "Lire les fichiers avec l'IA"}
               </button>
             ) : (
               <p className="text-sm text-ink-2">{p.ia.raison}</p>
