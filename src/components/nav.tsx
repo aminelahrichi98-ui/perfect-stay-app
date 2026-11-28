@@ -1,32 +1,42 @@
 "use client";
 
-import { ChevronDown, KeyRound, LogOut, Menu, X } from "lucide-react";
+import { ChevronDown, KeyRound, LogOut, Menu, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Logo, LogoMark } from "@/components/logo";
 import { seDeconnecter } from "@/app/connexion/actions";
 import { cn } from "@/lib/cn";
-import { MODULE_BY_KEY, OPERATIONS, type ModuleKey } from "@/lib/modules";
+import { MODULE_BY_KEY, OPERATIONS, VENTE, type ModuleKey } from "@/lib/modules";
 
 type Props = {
   autorises: ModuleKey[];
   utilisateur: { prenom: string; nom: string; role: string };
 };
 
+type GroupeDef = { id: string; label: string; icon: LucideIcon };
 type Entree =
   | { type: "lien"; key: ModuleKey }
-  | { type: "groupe"; enfants: ModuleKey[] };
+  | { type: "groupe"; def: GroupeDef; enfants: ModuleKey[] };
 
-/** Ordre du menu (cahier des charges §5) : Opérations regroupe ses 4 sous-pages, Paramètres reste en bas. */
+/**
+ * Ordre du menu : Dashboard, Stratégie, Tâches, Marketing, Vente (CRM, Estimateur), Onboarding, Logements,
+ * Calendrier, Opérations (4 sous-pages), Comptabilité, RH. Paramètres reste en bas.
+ * Un groupe n'apparaît que si l'utilisateur a accès à au moins une de ses pages.
+ */
 function construireMenu(autorises: ModuleKey[]): { principal: Entree[]; bas: ModuleKey[] } {
   const a = new Set(autorises);
   const principal: Entree[] = [];
-  const ajoute = (k: ModuleKey) => a.has(k) && principal.push({ type: "lien", key: k });
-  (["dashboard", "taches", "strategie", "marketing", "crm", "estimateur", "onboarding", "logements", "calendrier"] as ModuleKey[]).forEach(ajoute);
-  const ops = (["menage", "maintenance", "stock", "checklists"] as ModuleKey[]).filter((k) => a.has(k));
-  if (ops.length) principal.push({ type: "groupe", enfants: ops });
-  (["comptabilite", "rh"] as ModuleKey[]).forEach(ajoute);
+  const ajoute = (...cles: ModuleKey[]) => cles.forEach((k) => a.has(k) && principal.push({ type: "lien", key: k }));
+  const groupe = (def: GroupeDef, cles: ModuleKey[]) => {
+    const enfants = cles.filter((k) => a.has(k));
+    if (enfants.length) principal.push({ type: "groupe", def, enfants });
+  };
+  ajoute("dashboard", "strategie", "taches", "marketing");
+  groupe({ id: "vente", ...VENTE }, ["crm", "estimateur"]);
+  ajoute("onboarding", "logements", "calendrier");
+  groupe({ id: "operations", ...OPERATIONS }, ["menage", "maintenance", "stock", "checklists"]);
+  ajoute("comptabilite", "rh");
   return { principal, bas: a.has("parametres") ? ["parametres"] : [] };
 }
 
@@ -50,13 +60,13 @@ function LienModule({ k, pathname, sous = false }: { k: ModuleKey; pathname: str
   );
 }
 
-function Groupe({ enfants, pathname }: { enfants: ModuleKey[]; pathname: string }) {
+function Groupe({ def, enfants, pathname }: { def: GroupeDef; enfants: ModuleKey[]; pathname: string }) {
   const dedans = enfants.some((k) => actif(pathname, MODULE_BY_KEY[k].href));
   // Ouvert d'office quand on est dans une de ses pages ; l'utilisateur peut ensuite le replier à la main.
   const [choix, setChoix] = useState<{ pour: boolean; ouvert: boolean } | null>(null);
   const ouvert = choix && choix.pour === dedans ? choix.ouvert : dedans;
   const setOuvert = (fn: (o: boolean) => boolean) => setChoix({ pour: dedans, ouvert: fn(ouvert) });
-  const Icone = OPERATIONS.icon;
+  const Icone = def.icon;
   return (
     <div>
       <button
@@ -66,7 +76,7 @@ function Groupe({ enfants, pathname }: { enfants: ModuleKey[]; pathname: string 
         className={cn(LIEN, "w-full", dedans && !ouvert && LIEN_ACTIF)}
       >
         <Icone className="h-[1.15rem] w-[1.15rem] shrink-0 text-aub-300 group-hover:text-white" />
-        <span className="flex-1 text-left">{OPERATIONS.label}</span>
+        <span className="flex-1 text-left">{def.label}</span>
         <ChevronDown className={cn("h-4 w-4 text-aub-300 transition-transform duration-200 ease-[var(--ease-out)]", ouvert && "rotate-180")} />
       </button>
       <div className={cn("grid transition-[grid-template-rows] duration-200 ease-[var(--ease-out)]", ouvert ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
@@ -99,7 +109,7 @@ function ListeMenu({ autorises, pathname }: { autorises: ModuleKey[]; pathname: 
           e.type === "lien" ? (
             <LienModule key={e.key} k={e.key} pathname={pathname} />
           ) : (
-            <Groupe key="operations" enfants={e.enfants} pathname={pathname} />
+            <Groupe key={e.def.id} def={e.def} enfants={e.enfants} pathname={pathname} />
           ),
         )}
       </nav>
