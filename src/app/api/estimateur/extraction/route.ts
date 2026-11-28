@@ -3,7 +3,8 @@ import { droitEstimateur, UUID } from "@/lib/estimation/acces";
 import { controlerDonnees, normaliserExtraction } from "@/lib/marche/extraction";
 import { etatIA, fournisseurExtraction } from "@/lib/marche/ia";
 import type { CaptureIA } from "@/lib/marche/ia/fournisseur";
-import { preparerPourIA, verifierCapture } from "@/lib/marche/images";
+import { PAGES_MAX_ENVOI_IA, TAILLE_MAX_ENVOI_IA } from "@/lib/marche/fichiers";
+import { preparerPourIA, verifierSource } from "@/lib/marche/sources";
 import { LIBELLES_TYPE, type TypeSegment } from "@/lib/marche/schema";
 import { BUCKET_MARCHE, chargerParametres } from "@/lib/marche/serveur";
 import { telecharger } from "@/lib/stockage";
@@ -14,7 +15,7 @@ export const maxDuration = 300;
 
 /*
   Extraction des captures d'un import par le service d'IA configuré (côté serveur uniquement).
-  Seules les captures sont envoyées, avec au plus la description du segment attendu (ville, quartier, typologie) :
+  Seuls les fichiers sources (PDF ou captures) sont envoyés, avec au plus la description du segment attendu (ville, quartier, typologie) :
   aucune donnée de propriétaire. Le résultat reste un brouillon jusqu'à la validation humaine.
 */
 export async function POST(request: NextRequest) {
@@ -38,7 +39,7 @@ export async function POST(request: NextRequest) {
   if (!imp) return NextResponse.json({ erreur: "Import introuvable." }, { status: 404 });
   if (imp.statut === "valide" || imp.statut === "abandonne") return NextResponse.json({ erreur: "Cet import est clos." }, { status: 409 });
   const { data: lignes } = await supabase.from("marche_captures").select("chemin, ordre").eq("import_id", importId).order("ordre");
-  if (!lignes?.length) return NextResponse.json({ erreur: "Ajoutez au moins une capture." }, { status: 422 });
+  if (!lignes?.length) return NextResponse.json({ erreur: "Ajoutez au moins un fichier (PDF ou capture)." }, { status: 422 });
 
   // Segment attendu (actualisation) : description publique, jamais de donnée personnelle
   let segmentAttendu: string | undefined;
@@ -52,13 +53,18 @@ export async function POST(request: NextRequest) {
   try {
     for (const [i, l] of lignes.entries()) {
       const brut = await telecharger(BUCKET_MARCHE, l.chemin);
-      const v = await verifierCapture(brut);
-      if ("erreur" in v) return NextResponse.json({ erreur: `Capture ${i + 1} : ${v.erreur}` }, { status: 422 });
-      captures.push({ numero: i + 1, ...(await preparerPourIA(brut)) });
+      const v = await verifierSource(brut);
+      if ("erreur" in v) return NextResponse.json({ erreur: `Fichier ${i + 1} : ${v.erreur}` }, { status: 422 });
+      captures.push({ numero: i + 1, pages: v.pages, ...(await preparerPourIA(brut, v.type)) });
     }
   } catch {
-    return NextResponse.json({ erreur: "Les captures n'ont pas pu être lues dans le stockage." }, { status: 500 });
+    return NextResponse.json({ erreur: "Les fichiers n'ont pas pu être lus dans le stockage." }, { status: 500 });
   }
+  // Limites d'une requête au service d'IA
+  const poids = captures.reduce((t, c) => t + c.donnees.length, 0);
+  const pages = captures.reduce((t, c) => t + c.pages, 0);
+  if (poids > TAILLE_MAX_ENVOI_IA) return NextResponse.json({ erreur: "Fichiers trop lourds pour une seule lecture (24 Mo au total) : retirez-en ou créez deux imports." }, { status: 413 });
+  if (pages > PAGES_MAX_ENVOI_IA) return NextResponse.json({ erreur: `Trop de pages pour une seule lecture (${pages}, ${PAGES_MAX_ENVOI_IA} au maximum).` }, { status: 413 });
 
   const resultat = await fournisseur.extraire(captures, { segmentAttendu });
   if (!resultat.ok) {

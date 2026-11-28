@@ -16,7 +16,7 @@ await db.exec(`
   grant usage on schema public to authenticated;
   grant usage on schema auth to authenticated;
 `);
-const FICHIERS = ["0001_fondations.sql", "0002_logements.sql", "0003_calendrier.sql", "0005_comptabilite.sql", "0007_operations.sql", "0008_taches.sql", "0009_crm_marketing.sql", "0010_strategie_rh.sql", "0011_versements_sejour.sql", "0012_menage_encaisse_par.sql", "0013_estimateur.sql", "0014_creative_intelligence.sql", "0015_estimateur_v2.sql"];
+const FICHIERS = ["0001_fondations.sql", "0002_logements.sql", "0003_calendrier.sql", "0005_comptabilite.sql", "0007_operations.sql", "0008_taches.sql", "0009_crm_marketing.sql", "0010_strategie_rh.sql", "0011_versements_sejour.sql", "0012_menage_encaisse_par.sql", "0013_estimateur.sql", "0014_creative_intelligence.sql", "0015_estimateur_v2.sql", "0016_estimateur_pdf.sql"];
 for (let passe = 0; passe < 2; passe++) {
   for (const f of FICHIERS) await db.exec(readFileSync(R + f, "utf8")); // la 2e passe vérifie que les scripts sont relançables
   if (passe === 0) await db.exec(`grant select, insert, update, delete on all tables in schema public to authenticated;`);
@@ -669,10 +669,12 @@ console.log("✔ événements : historique en ajout seul");
 // Imports : un import validé ne se supprime pas
 const impOk = (await comme("amine", `insert into public.marche_imports (statut) values ('valide') returning id`)).rows[0].id;
 const impBr = (await comme("amine", `insert into public.marche_imports (statut) values ('brouillon') returning id`)).rows[0].id;
+const impBr2 = (await comme("amine", `insert into public.marche_imports (statut) values ('brouillon') returning id`)).rows[0].id;
 assert.equal((await comme("amine", `delete from public.marche_imports where id=$1 returning id`, [impOk])).rowCount, 0);
 assert.equal((await comme("amine", `delete from public.marche_imports where id=$1 returning id`, [impBr])).rowCount, 1);
 await echoue("amine", `insert into public.marche_captures (import_id, chemin, type_mime, taille) values ($1,'x.gif','image/gif',10)`, [impOk], "format de capture refusé");
-assert.deepEqual((await db.query(`select public, file_size_limit::int taille, allowed_mime_types types from storage.buckets where id='marche'`)).rows[0], { public: false, taille: 15728640, types: ["image/png", "image/jpeg", "image/webp"] });
-console.log("✔ imports : brouillons supprimables, imports validés conservés, formats contrôlés (aussi dans le stockage privé)");
+assert.deepEqual((await db.query(`select public, file_size_limit::int taille, allowed_mime_types types from storage.buckets where id='marche'`)).rows[0], { public: false, taille: 15728640, types: ["image/png", "image/jpeg", "image/webp", "application/pdf"] });
+await comme("amine", `insert into public.marche_captures (import_id, chemin, nom, type_mime, taille) values ($1,'imports/x/rapport.pdf','rapport.pdf','application/pdf',1782579)`, [impBr2]);
+console.log("✔ imports : brouillons supprimables, imports validés conservés, rapports PDF acceptés, autres formats refusés (aussi dans le stockage privé)");
 
 console.log("\nTOUS LES CONTRÔLES SQL SONT OK");

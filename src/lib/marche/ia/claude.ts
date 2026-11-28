@@ -19,10 +19,17 @@ export function fournisseurClaude(cle: string, modele: string): FournisseurExtra
     modele,
     async extraire(captures, contexte = {}) {
       try {
-        const contenu: Anthropic.Beta.BetaContentBlockParam[] = captures.flatMap((c) => [
-          { type: "text" as const, text: `Capture ${c.numero} :` },
-          { type: "image" as const, source: { type: "base64" as const, media_type: c.type, data: c.donnees.toString("base64") } },
-        ]);
+        const contenu: Anthropic.Beta.BetaContentBlockParam[] = captures.flatMap((c): Anthropic.Beta.BetaContentBlockParam[] =>
+          c.type === "application/pdf"
+            ? [
+                { type: "text", text: `Source ${c.numero} (rapport PDF, ${c.pages} page${c.pages > 1 ? "s" : ""}) :` },
+                { type: "document", source: { type: "base64", media_type: "application/pdf", data: c.donnees.toString("base64") } },
+              ]
+            : [
+                { type: "text", text: `Source ${c.numero} (capture d'écran) :` },
+                { type: "image", source: { type: "base64", media_type: c.type, data: c.donnees.toString("base64") } },
+              ],
+        );
         contenu.push({ type: "text", text: consigneUtilisateur(captures.length, contexte) });
 
         const flux = client.beta.messages.stream({
@@ -37,8 +44,8 @@ export function fournisseurClaude(cle: string, modele: string): FournisseurExtra
         });
         const message = await flux.finalMessage();
 
-        if (message.stop_reason === "refusal") return { ok: false, code: "refus", erreur: "Le service d'IA a refusé de traiter ces captures. Saisissez les données à la main." };
-        if (message.stop_reason === "max_tokens") return { ok: false, code: "trop_long", erreur: "Réponse incomplète (trop de contenu). Envoyez moins de captures à la fois." };
+        if (message.stop_reason === "refusal") return { ok: false, code: "refus", erreur: "Le service d'IA a refusé de traiter ces fichiers. Saisissez les données à la main." };
+        if (message.stop_reason === "max_tokens") return { ok: false, code: "trop_long", erreur: "Réponse incomplète (trop de contenu). Envoyez moins de fichiers à la fois." };
         if (!message.parsed_output) return { ok: false, code: "format", erreur: "La réponse de l'IA n'a pas le format attendu. Relancez ou saisissez à la main." };
         const repli = (message.usage.iterations ?? []).some((e) => e.type === "fallback_message");
         return { ok: true, extraction: message.parsed_output, modele: message.model, repli };
@@ -49,7 +56,7 @@ export function fournisseurClaude(cle: string, modele: string): FournisseurExtra
         if (e instanceof Anthropic.APIConnectionError) return { ok: false, code: "reseau", erreur: "Le service d'IA ne répond pas. Réessayez." };
         if (e instanceof Anthropic.BadRequestError) {
           console.error("[estimateur] Requête d'extraction refusée :", e.message);
-          return { ok: false, code: "format", erreur: "Le service d'IA n'a pas accepté ces images (format ou taille). Essayez des captures PNG ou JPEG plus légères." };
+          return { ok: false, code: "format", erreur: "Le service d'IA n'a pas accepté ces fichiers (format, taille ou nombre de pages). Essayez avec moins de fichiers ou un PDF plus court." };
         }
         console.error("[estimateur] Échec de l'extraction :", e instanceof Error ? e.message : e);
         return { ok: false, code: "autre", erreur: "L'extraction a échoué. Réessayez ou saisissez les données à la main." };

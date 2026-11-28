@@ -9,7 +9,7 @@ import { chargerParametres } from "@/lib/marche/serveur";
 import { createClient } from "@/lib/supabase/server";
 import { NouvelImport } from "./nouvel-import";
 
-export const metadata = { title: "Importer des captures" };
+export const metadata = { title: "Importer des données PriceLabs" };
 
 export default async function PageImport({ searchParams }: { searchParams: Promise<{ segment?: string }> }) {
   await exigerAcces("estimateur", "modifier");
@@ -30,12 +30,12 @@ export default async function PageImport({ searchParams }: { searchParams: Promi
       </Link>
       <Card className="space-y-4 p-5 md:p-7">
         <div>
-          <h2 className="font-display text-xl font-semibold tracking-tight">{cible ? `Actualiser : ${cible}` : "Importer des captures PriceLabs"}</h2>
+          <h2 className="font-display text-xl font-semibold tracking-tight">{cible ? `Actualiser : ${cible}` : "Importer des données PriceLabs"}</h2>
           <p className="mt-1 text-sm text-ink-2">
-            Ajoutez une ou plusieurs captures d&apos;un même segment (tableau de bord, percentiles, revenus mensuels, annonces comparables). Rien ne devient actif avant votre validation.
+            Ajoutez le rapport PDF exporté de PriceLabs (ou des captures d&apos;écran) d&apos;un même segment : tableau de bord, percentiles, revenus mensuels, annonces comparables. Rien ne devient actif avant votre validation.
           </p>
         </div>
-        {!ia.disponible ? <Notice ton="info">{ia.raison} Les captures seront conservées comme sources et vous saisirez les valeurs à côté.</Notice> : null}
+        {!ia.disponible ? <Notice ton="info">{ia.raison} Les fichiers seront conservés comme sources et vous saisirez les valeurs à côté.</Notice> : null}
         <NouvelImport segmentId={segment && UUID.test(segment) ? segment : undefined} />
       </Card>
     </div>
