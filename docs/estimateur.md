@@ -45,17 +45,34 @@ Dans la fiche d'un prospect (`/crm/[id]`) : sections **Logements** et **Estimati
 ### Base de données
 Coller `supabase/migrations/0015_estimateur_v2.sql` dans Supabase > SQL Editor, puis « Run » (relançable sans danger).
 
-### Lecture automatique des captures (facultatif)
-- Variable d'environnement **`ANTHROPIC_API_KEY`** (Vercel > Settings > Environment Variables). Jamais dans le code.
-- `ESTIMATEUR_IA_FOURNISSEUR` : `claude` (par défaut).
-- Modèle : paramètre « Modèle d'IA » de l'estimateur (`claude-opus-5-5` par défaut).
-- Repli côté serveur activé : si le modèle principal décline une requête, l'API la relance automatiquement sur le modèle de
-  repli recommandé (signalé dans les avertissements de l'import).
-- Sans clé : l'import de captures fonctionne (elles servent de sources) et les valeurs se saisissent à la main.
-- Seules les captures (et la description publique du segment attendu) sont envoyées : aucune donnée de propriétaire.
+### Lecture automatique des rapports PriceLabs (facultatif)
+Quand un PDF ou une capture est envoyé dans « Base marché », la page de validation lance la lecture toute seule
+(30 s à 2 min) puis affiche les valeurs à vérifier. Rien n'est enregistré avant validation humaine.
+
+Activation (une fois) :
+1. Créer un compte sur console.anthropic.com, ajouter du crédit (Plans & Billing, paiement à l'usage, distinct de l'abonnement
+   Claude) et créer une clé (API Keys).
+2. Vercel > Settings > Environment Variables : nom **`ANTHROPIC_API_KEY`**, valeur = la clé, environnement Production
+   (jamais dans le code ni dans une conversation).
+3. Relancer un déploiement (Deployments > Redeploy) : une variable n'est lue que par les déploiements créés après son ajout.
+4. Estimateur > Paramètres > « Tester la lecture automatique » : un PDF de démonstration est lu et les chiffres sont comparés
+   (coût : quelques centimes). Le résultat indique si tout fonctionne ou la cause exacte (clé refusée, crédit épuisé,
+   modèle inconnu, lecture infidèle…).
+
+Détails :
+- `ESTIMATEUR_IA_FOURNISSEUR` : `claude` (par défaut). Modèle : paramètre « Modèle d'IA » (`claude-opus-5-5` par défaut).
+- Repli côté serveur activé : si le modèle principal décline une requête, l'API la relance sur le modèle de repli recommandé
+  (signalé dans les avertissements). Si le service refuse cette option, la lecture est refaite sans elle (le test le signale).
+- Délai global 4 min 30 s (la route serveur dure 5 min au plus). Pas de relance automatique après un échec : l'erreur est
+  mémorisée et la lecture se relance à la main (« Lire les fichiers avec l'IA »).
+- Les fichiers ajoutés à un import encore vierge sont lus automatiquement ; s'il contient déjà des valeurs (lues ou saisies),
+  rien n'est écrasé sans confirmation.
+- Sans clé : l'import fonctionne (les fichiers servent de sources) et les valeurs se saisissent à la main.
+- Seuls les fichiers sources (et la description publique du segment attendu) sont envoyés : aucune donnée de propriétaire.
+- Coût indicatif : de quelques dizaines de centimes par rapport PDF (selon le nombre de pages).
 
 Architecture : `src/lib/marche/ia/fournisseur.ts` (contrat indépendant du fournisseur), `claude.ts` (adaptateur),
-`consignes.ts` (consignes), `src/app/api/estimateur/extraction/route.ts` (route serveur, 300 s max).
+`consignes.ts` (consignes), `test-lecture.ts` (test de lecture), `src/app/api/estimateur/extraction/route.ts` (route serveur).
 
 ### Sources acceptées
 Rapports PDF exportés de PriceLabs (30 pages au maximum, sans mot de passe) et captures PNG, JPEG ou WEBP : 15 Mo par fichier,

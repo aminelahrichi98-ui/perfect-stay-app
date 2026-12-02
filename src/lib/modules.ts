@@ -7,6 +7,7 @@ import {
   CheckSquare,
   ClipboardCheck,
   Compass,
+  Handshake,
   Home,
   LayoutDashboard,
   Megaphone,
@@ -83,6 +84,7 @@ export const MODULE_KEYS = MODULES.map((m) => m.key);
 export const MODULE_BY_KEY = Object.fromEntries(MODULES.map((m) => [m.key, m])) as Record<ModuleKey, ModuleDef>;
 
 export const OPERATIONS = { label: "Opérations", icon: BedDouble, href: "/operations" } as const;
+export const VENTE = { label: "Vente", icon: Handshake, href: "/crm" } as const;
 export const CALENDAR_ICON = CalendarRange;
 
 export function isModuleKey(valeur: string): valeur is ModuleKey {

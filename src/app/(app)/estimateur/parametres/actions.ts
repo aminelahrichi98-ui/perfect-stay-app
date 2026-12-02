@@ -5,6 +5,9 @@ import { z } from "zod";
 import { getUtilisateur } from "@/lib/auth";
 import { UUID } from "@/lib/estimation/acces";
 import { SchemaParametres, type FormulaireParametres } from "@/lib/estimation/parametres";
+import { etatIA, fournisseurExtraction } from "@/lib/marche/ia";
+import { testerLecture, type ResultatTestLecture } from "@/lib/marche/ia/test-lecture";
+import { chargerParametres } from "@/lib/marche/serveur";
 import { createClient } from "@/lib/supabase/server";
 
 type Retour = { erreur?: string };
@@ -82,4 +85,18 @@ export async function supprimerTemoignage(id: string): Promise<Retour> {
   await supabase.from("estimateur_temoignages").delete().eq("id", id);
   revalidatePath("/estimateur/parametres");
   return {};
+}
+
+/**
+ * Test de la lecture automatique (administrateur) : un PDF de démonstration est lu par l'IA, rien n'est enregistré.
+ * Coût : quelques centimes. Sert à vérifier la clé, le crédit et le modèle sans attendre un vrai rapport.
+ */
+export async function testerLectureIA(): Promise<ResultatTestLecture> {
+  if (!(await admin())) return { ok: false, etape: "configuration", erreur: "Seul un administrateur peut lancer ce test.", secondes: 0 };
+  const supabase = await createClient();
+  const params = await chargerParametres(supabase);
+  const etat = etatIA(params.donnees.iaActive, params.donnees.iaModele);
+  const fournisseur = etat.disponible ? fournisseurExtraction(params.donnees.iaModele) : null;
+  if (!fournisseur) return { ok: false, etape: "configuration", erreur: etat.raison, secondes: 0 };
+  return testerLecture(fournisseur);
 }
