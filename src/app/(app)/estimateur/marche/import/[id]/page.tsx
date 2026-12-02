@@ -52,7 +52,7 @@ export default async function PageValidationImport({ params, searchParams }: { p
         ia={{ disponible: ia.disponible, raison: ia.raison, modele: ia.modele }}
         quartiers={(quartiers ?? []).map((q) => ({ id: q.id, ville: q.ville, villeCle: q.ville_cle, nom: q.nom, cle: q.cle }))}
         alias={(alias ?? []).map((a) => ({ quartierId: a.quartier_id, villeCle: a.ville_cle, cle: a.cle }))}
-        extraireAuto={sp.extraire === "1" && !lu.success && captures.length > 0 && ia.disponible}
+        extraireAuto={sp.extraire === "1" && !lu.success && !imp.erreur && captures.length > 0 && ia.disponible}
       />
     </div>
   );

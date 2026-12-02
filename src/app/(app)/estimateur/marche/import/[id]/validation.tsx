@@ -240,19 +240,23 @@ export function Validation(p: Props) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ importId: p.importId }),
       });
-      const j = (await r.json()) as {
+      // Réponse non JSON = lecture interrompue par le serveur (délai dépassé) avant d'avoir répondu
+      const j = (await r.json().catch(() => ({}))) as {
         erreur?: string;
         donnees?: DonneesMarche;
         repli?: boolean;
       };
       if (!r.ok || !j.donnees)
-        throw new Error(j.erreur ?? "L'extraction a échoué.");
+        throw new Error(
+          j.erreur ??
+            "La lecture a été interrompue (délai dépassé). Réessayez avec un PDF plus court.",
+        );
       setD(j.donnees);
       setExtraitIci(true);
       setMessage({
         ton: "info",
         texte:
-          "Lecture terminée. Vérifiez chaque valeur avec les captures, corrigez si besoin, puis validez.",
+          "Lecture terminée. Vérifiez chaque valeur avec les sources, corrigez si besoin, puis validez.",
       });
     } catch (e) {
       setMessage({
@@ -267,6 +271,8 @@ export function Validation(p: Props) {
   useEffect(() => {
     if (p.extraireAuto && !lance.current) {
       lance.current = true;
+      // Retire « ?extraire=1 » de l'adresse : recharger la page ne relance pas (et ne refacture pas) une lecture
+      window.history.replaceState(null, "", window.location.pathname);
       void extraire();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -458,14 +464,23 @@ export function Validation(p: Props) {
                 importId={p.importId}
                 dejaPresentes={p.captures.length}
                 libelle="Ajouter ces fichiers"
-                onTermine={(_, refusees) => (
-                  refusees.length &&
+                onTermine={(_, refusees) => {
+                  if (refusees.length)
                     setMessage({
                       ton: "danger",
-                      texte: `Refusées : ${refusees.join(" · ")}`,
-                    }),
-                  router.refresh()
-                )}
+                      texte: `Refusés : ${refusees.join(" · ")}`,
+                    });
+                  router.refresh();
+                  // Import encore vierge : les fichiers ajoutés sont lus tout de suite. Sinon (valeurs déjà lues ou
+                  // saisies), rien n'est écrasé : « Relancer la lecture » reste un choix volontaire.
+                  if (
+                    p.ia.disponible &&
+                    !extraitIci &&
+                    !extraction &&
+                    refusees.length < 10
+                  )
+                    void extraire();
+                }}
               />
             </div>
           </details>
