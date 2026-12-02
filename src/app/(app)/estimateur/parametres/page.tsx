@@ -1,7 +1,7 @@
 import { Card, Notice } from "@/components/ui";
 import { exigerAcces } from "@/lib/auth";
 import { jour } from "@/lib/estimation/format";
-import { etatIA } from "@/lib/marche/ia";
+import { diagnosticIA, etatIA } from "@/lib/marche/ia";
 import { chargerParametres } from "@/lib/marche/serveur";
 import { createClient } from "@/lib/supabase/server";
 import { FormulaireParametresEstimateur, ListeOffres, ListeTemoignages } from "./formulaires";
@@ -21,6 +21,7 @@ export default async function PageParametres() {
     supabase.from("estimateur_temoignages").select("id, auteur, contexte, texte, verifie, actif").order("created_at"),
   ]);
   const ia = etatIA(p.donnees.iaActive, p.donnees.iaModele);
+  const diag = u.admin ? diagnosticIA() : null;
 
   return (
     <div className="max-w-4xl space-y-5">
@@ -39,6 +40,29 @@ export default async function PageParametres() {
           </p>
         ) : null}
         <TestIA disponible={ia.disponible} admin={u.admin} />
+        {diag ? (
+          <details className="rounded-lg bg-sunken/60 px-3 py-2 text-xs text-ink-2" open={!ia.disponible}>
+            <summary className="cursor-pointer font-medium">Ce que le serveur voit (administrateur)</summary>
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              <li>
+                Version du site : <strong>{diag.hebergement.environnement}</strong>
+                {diag.hebergement.projetUrl ? ` · projet ${diag.hebergement.projetUrl}` : ""}
+                {diag.hebergement.commit ? ` · version ${diag.hebergement.commit}` : ""}
+              </li>
+              <li>
+                Clé ANTHROPIC_API_KEY :{" "}
+                <strong>{diag.cle.etat === "absente" ? "introuvable sur ce serveur" : diag.cle.etat === "vide" ? "présente mais vide" : `présente (${diag.cle.longueur} caractères${diag.cle.formatReconnu ? ", format sk-ant- reconnu" : ", ne commence pas par sk-ant-"}${diag.cle.guillemets ? ", guillemets retirés" : ""})`}</strong>
+              </li>
+              <li>
+                Fournisseur : {diag.fournisseur.valeur}
+                {diag.fournisseur.defaut ? " (par défaut)" : ""}
+                {diag.fournisseur.reconnu ? "" : " : inconnu"}
+              </li>
+              {diag.variablesProches.length ? <li className="text-warn">Variables au nom proche vues par le serveur : {diag.variablesProches.join(", ")}</li> : null}
+            </ul>
+            <p className="mt-2 text-ink-3">La valeur de la clé n&apos;est jamais affichée. Si vous venez d&apos;ajouter ou de modifier une variable dans Vercel, elle ne sera visible qu&apos;après un nouveau déploiement.</p>
+          </details>
+        ) : null}
         {p.majLe ? <p className="text-xs text-ink-3">Paramètres modifiés le {jour(p.majLe)}.</p> : null}
       </Card>
       {ligne ? <FormulaireParametresEstimateur initial={ligne} modifiable={u.admin} /> : null}

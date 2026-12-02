@@ -59,8 +59,14 @@ Activation (une fois) :
    (coût : quelques centimes). Le résultat indique si tout fonctionne ou la cause exacte (clé refusée, crédit épuisé,
    modèle inconnu, lecture infidèle…).
 
+Si la page Paramètres dit que la clé est absente alors qu'elle est dans Vercel, ouvrir « Ce que le serveur voit »
+(administrateur) : il indique l'environnement (production ou aperçu), le projet et la version déployée, l'état de la clé
+(introuvable, vide, présente avec sa longueur) et les variables au nom proche (faute de frappe). Causes fréquentes :
+variable ajoutée dans un autre projet Vercel, non cochée pour Production, ou ajoutée après le dernier déploiement
+(refaire Redeploy). La valeur de la clé n'est jamais affichée.
+
 Détails :
-- `ESTIMATEUR_IA_FOURNISSEUR` : `claude` (par défaut). Modèle : paramètre « Modèle d'IA » (`claude-opus-5-5` par défaut).
+- `ESTIMATEUR_IA_FOURNISSEUR` (vide = « claude ») : `claude` (par défaut). Modèle : paramètre « Modèle d'IA » (`claude-opus-5-5` par défaut).
 - Repli côté serveur activé : si le modèle principal décline une requête, l'API la relance sur le modèle de repli recommandé
   (signalé dans les avertissements). Si le service refuse cette option, la lecture est refaite sans elle (le test le signale).
 - Délai global 4 min 30 s (la route serveur dure 5 min au plus). Pas de relance automatique après un échec : l'erreur est
