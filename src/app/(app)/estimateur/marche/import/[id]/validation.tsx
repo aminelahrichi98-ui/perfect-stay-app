@@ -243,13 +243,16 @@ export function Validation(p: Props) {
       // Réponse non JSON = lecture interrompue par le serveur (délai dépassé) avant d'avoir répondu
       const j = (await r.json().catch(() => ({}))) as {
         erreur?: string;
+        detail?: string;
         donnees?: DonneesMarche;
         repli?: boolean;
       };
       if (!r.ok || !j.donnees)
         throw new Error(
-          j.erreur ??
-            "La lecture a été interrompue (délai dépassé). Réessayez avec un PDF plus court.",
+          `${
+            j.erreur ??
+            "La lecture a été interrompue (délai dépassé). Réessayez avec un PDF plus court."
+          }${j.detail ? ` (Détail technique : ${j.detail})` : ""}`,
         );
       setD(j.donnees);
       setExtraitIci(true);

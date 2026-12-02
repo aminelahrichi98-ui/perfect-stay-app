@@ -68,8 +68,10 @@ export async function POST(request: NextRequest) {
 
   const resultat = await fournisseur.extraire(captures, { segmentAttendu });
   if (!resultat.ok) {
-    await supabase.from("marche_imports").update({ erreur: resultat.erreur.slice(0, 500), modele: fournisseur.modele }).eq("id", importId);
-    return NextResponse.json({ erreur: resultat.erreur, code: resultat.code }, { status: resultat.code === "limite" ? 429 : 502 });
+    // Le détail technique du service (jamais de secret) est réservé aux administrateurs : il permet de comprendre un refus
+    const detail = u.admin ? resultat.detail : undefined;
+    await supabase.from("marche_imports").update({ erreur: `${resultat.erreur}${detail ? ` [${detail}]` : ""}`.slice(0, 600), modele: fournisseur.modele }).eq("id", importId);
+    return NextResponse.json({ erreur: resultat.erreur, code: resultat.code, detail }, { status: resultat.code === "limite" ? 429 : 502 });
   }
 
   const donnees = normaliserExtraction(resultat.extraction, captures.length);
