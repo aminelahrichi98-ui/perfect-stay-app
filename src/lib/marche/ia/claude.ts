@@ -1,13 +1,15 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { SchemaExtractionIA } from "../extraction";
-import { CONSIGNES_SYSTEME, consigneUtilisateur } from "./consignes";
+import { CONSIGNES_SYSTEME, consigneFormat, consigneReparation, consigneUtilisateur } from "./consignes";
 import type { FournisseurExtraction } from "./fournisseur";
+import { lireReponse } from "./format-json";
 
 /*
   Adaptateur Claude (Anthropic). La clé ANTHROPIC_API_KEY reste côté serveur.
-  - Sortie structurée validée par le SDK contre SchemaExtractionIA (puis re-contrôlée par l'application).
+  - Réponse demandée en JSON simple, puis vérifiée par l'application (format-json.ts) : on n'utilise PAS la « sortie
+    structurée » du service, dont la limite de complexité refuse ce formulaire (« compiled grammar is too large »).
+    Les champs oubliés sont complétés par des valeurs vides ; une réponse non conforme donne lieu à UNE demande de
+    correction (la structure seulement : le document n'est pas renvoyé, donc peu coûteuse).
   - Repli côté serveur activé (« fallbacks: default ») : si le modèle principal décline la requête,
     l'API la relance sur le modèle de repli recommandé, dans le même appel. Si le service refuse cette
     option (compte ou version non compatibles), la lecture est refaite une fois sans elle.
@@ -38,41 +40,62 @@ export function fournisseurClaude(cle: string, modele: string): FournisseurExtra
                 { type: "image", source: { type: "base64", media_type: c.type, data: c.donnees.toString("base64") } },
               ],
         );
-        contenu.push({ type: "text", text: consigneUtilisateur(captures.length, contexte) });
+        contenu.push({ type: "text", text: `${consigneUtilisateur(captures.length, contexte)}\n\n${consigneFormat()}` });
 
         const signal = AbortSignal.timeout(DELAI_GLOBAL_MS);
-        const lancer = (avecRepli: boolean) =>
-          client.beta.messages
-            .stream(
-              {
-                model: modele,
-                max_tokens: 32000,
-                ...(avecRepli ? { betas: [BETA_REPLI], fallbacks: "default" as const } : {}),
-                thinking: { type: "adaptive" },
-                output_config: { effort: "medium", format: betaZodOutputFormat(SchemaExtractionIA) },
-                system: CONSIGNES_SYSTEME,
-                messages: [{ role: "user", content: contenu }],
-              },
-              { signal },
-            )
-            .finalMessage();
-
+        let repliPossible = true;
         let repliIndisponible = false;
-        let message;
-        try {
-          message = await lancer(true);
-        } catch (e) {
-          if (!(e instanceof Anthropic.BadRequestError) || !MOTIF_REPLI_REFUSE.test(e.message)) throw e;
-          console.warn("[estimateur] Option de repli refusée par le service, lecture sans repli :", court(e.message));
-          repliIndisponible = true;
-          message = await lancer(false);
-        }
+        const appel = async (messages: Anthropic.Beta.BetaMessageParam[], effort: "medium" | "low") => {
+          const lancer = (avecRepli: boolean) =>
+            client.beta.messages
+              .stream(
+                {
+                  model: modele,
+                  max_tokens: 32000,
+                  ...(avecRepli ? { betas: [BETA_REPLI], fallbacks: "default" as const } : {}),
+                  thinking: { type: "adaptive" },
+                  output_config: { effort },
+                  system: CONSIGNES_SYSTEME,
+                  messages,
+                },
+                { signal },
+              )
+              .finalMessage();
+          if (repliPossible) {
+            try {
+              return await lancer(true);
+            } catch (e) {
+              if (!(e instanceof Anthropic.BadRequestError) || !MOTIF_REPLI_REFUSE.test(e.message)) throw e;
+              console.warn("[estimateur] Option de repli refusée par le service, lecture sans repli :", court(e.message));
+              repliPossible = false;
+              repliIndisponible = true;
+            }
+          }
+          return lancer(false);
+        };
+        const texteDe = (m: Anthropic.Beta.BetaMessage) => m.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n");
 
+        const message = await appel([{ role: "user", content: contenu }], "medium");
+        const repli = (message.usage.iterations ?? []).some((e) => e.type === "fallback_message");
         if (message.stop_reason === "refusal") return { ok: false, code: "refus", erreur: "Le service d'IA a refusé de traiter ces fichiers. Saisissez les données à la main." };
         if (message.stop_reason === "max_tokens") return { ok: false, code: "trop_long", erreur: "Réponse incomplète (trop de contenu). Envoyez moins de fichiers à la fois." };
-        if (!message.parsed_output) return { ok: false, code: "format", erreur: "La réponse de l'IA n'a pas le format attendu. Relancez ou saisissez à la main." };
-        const repli = (message.usage.iterations ?? []).some((e) => e.type === "fallback_message");
-        return { ok: true, extraction: message.parsed_output, modele: message.model, repli, repliIndisponible };
+
+        const reponse = texteDe(message);
+        let lecture = lireReponse(reponse);
+        let modeleServi = message.model;
+        if (!lecture.ok) {
+          // Une seule demande de correction, sur la structure seulement (le document n'est pas renvoyé)
+          console.warn("[estimateur] Réponse non conforme, demande de correction :", court(lecture.erreurs));
+          const corrige = await appel([{ role: "user", content: [{ type: "text", text: consigneReparation(reponse, lecture.erreurs) }] }], "low");
+          if (corrige.stop_reason !== "refusal" && corrige.stop_reason !== "max_tokens") {
+            lecture = lireReponse(texteDe(corrige));
+            modeleServi = corrige.model;
+          }
+        }
+        if (!lecture.ok) {
+          return { ok: false, code: "format", erreur: "La réponse de l'IA n'a pas pu être lue (format incorrect, même après correction). Relancez la lecture ou saisissez les valeurs à la main.", detail: court(lecture.erreurs) };
+        }
+        return { ok: true, extraction: lecture.extraction, modele: modeleServi, repli, repliIndisponible };
       } catch (e) {
         const detail = e instanceof Error ? court(e.message) : undefined;
         if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return { ok: false, code: "cle_invalide", erreur: "La clé du service d'IA est refusée. Vérifiez ANTHROPIC_API_KEY dans Vercel.", detail };
@@ -87,8 +110,6 @@ export function fournisseurClaude(cle: string, modele: string): FournisseurExtra
           if (/credit balance|billing/i.test(e.message)) return { ok: false, code: "credit", erreur: "Le crédit du compte Anthropic est épuisé : rechargez-le sur console.anthropic.com (Plans & billing).", detail };
           return { ok: false, code: "format", erreur: "Le service d'IA n'a pas accepté ces fichiers (format, taille ou nombre de pages). Essayez avec moins de fichiers ou un PDF plus court.", detail };
         }
-        // Réponse coupée en cours de route ou hors format : le SDK échoue en la décodant, avant tout contrôle de fin de réponse
-        if (e instanceof Error && /structured output/i.test(e.message)) return { ok: false, code: "format", erreur: "La réponse de l'IA est incomplète ou n'a pas le format attendu (souvent un document trop long). Réessayez avec moins de pages, ou saisissez les valeurs à la main.", detail };
         if (e instanceof Anthropic.NotFoundError) return { ok: false, code: "autre", erreur: "Le modèle d'IA choisi n'existe pas ou n'est pas accessible avec cette clé. Vérifiez « Modèle d'IA » dans les paramètres.", detail };
         console.error("[estimateur] Échec de l'extraction :", detail);
         return { ok: false, code: "autre", erreur: "L'extraction a échoué. Réessayez ou saisissez les données à la main.", detail };
