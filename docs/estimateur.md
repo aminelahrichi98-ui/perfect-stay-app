@@ -65,6 +65,12 @@ Si la page Paramètres dit que la clé est absente alors qu'elle est dans Vercel
 variable ajoutée dans un autre projet Vercel, non cochée pour Production, ou ajoutée après le dernier déploiement
 (refaire Redeploy). La valeur de la clé n'est jamais affichée.
 
+Format de réponse : l'IA répond en JSON simple (modèle à remplir donné dans la consigne), et c'est l'application qui le
+vérifie (`src/lib/marche/ia/format-json.ts`) : JSON extrait même entouré de texte, champs oubliés complétés par des valeurs
+vides, nombres convertis, validation par le schéma ; si la réponse n'est pas conforme, UNE demande de correction (structure
+seulement, le document n'est pas renvoyé). La « sortie structurée » imposée par le service n'est pas utilisée : il refuse ce
+formulaire (« compiled grammar is too large »).
+
 Détails :
 - `ESTIMATEUR_IA_FOURNISSEUR` (vide = « claude ») : `claude` (par défaut). Modèle : paramètre « Modèle d'IA » (`claude-opus-5-5` par défaut).
 - Repli côté serveur activé : si le modèle principal décline une requête, l'API la relance sur le modèle de repli recommandé

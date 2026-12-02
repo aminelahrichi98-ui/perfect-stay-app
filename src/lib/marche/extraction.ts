@@ -89,6 +89,41 @@ export const SchemaExtractionIA = z.object({
 export type ExtractionIA = z.infer<typeof SchemaExtractionIA>;
 type LuIA = z.infer<typeof Lu>;
 
+const luVide = (): LuIA => ({ texte: "", libelle: "", capture: 0, confiance: "absente" });
+
+/** Réponse vide complète : sert de modèle à remplir pour l'IA et de valeurs par défaut pour tout champ oublié. */
+export function extractionVide(): ExtractionIA {
+  return {
+    source: "",
+    localisation: { pays: luVide(), ville: luVide(), quartier: luVide() },
+    logement: { type: luVide(), chambres: luVide(), capacite: luVide(), standing: luVide() },
+    periode: { debut: luVide(), fin: luVide(), type: luVide() },
+    devise: luVide(),
+    base_revenus: { frais_plateforme_inclus: "inconnu", frais_menage_inclus: "inconnu", taxes_incluses: "inconnu", definition: luVide() },
+    metriques: {
+      revenu_annuel_bas: luVide(),
+      revenu_annuel_central: luVide(),
+      revenu_annuel_haut: luVide(),
+      revenu_mensuel_moyen: luVide(),
+      prix_moyen_nuit: luVide(),
+      taux_occupation: luVide(),
+      nuits_reservees: luVide(),
+      nombre_logements: luVide(),
+    },
+    nature_valeur_centrale: "inconnu",
+    percentiles: [],
+    revenus_mensuels: [],
+    comparables: [],
+    parametres_recherche: [],
+    infos_frais: "",
+    autres_metriques: [],
+    plusieurs_segments: false,
+    segments_detectes: [],
+    avertissements: [],
+    champs_manquants: [],
+  };
+}
+
 /* ------------------------------ Conversion déterministe ------------------------------ */
 
 const court = (t: string | null | undefined, max: number) => (t ?? "").trim().slice(0, max);
