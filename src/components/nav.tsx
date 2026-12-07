@@ -21,7 +21,7 @@ type Entree =
 
 /**
  * Ordre du menu : Dashboard, Stratégie, Tâches, Marketing, Vente (CRM, Estimateur), Onboarding, Logements,
- * Calendrier, Opérations (4 sous-pages), Comptabilité, RH. Paramètres reste en bas.
+ * Calendrier, Opérations (4 sous-pages), Comptabilité, RH, Recrutement. Paramètres reste en bas.
  * Un groupe n'apparaît que si l'utilisateur a accès à au moins une de ses pages.
  */
 function construireMenu(autorises: ModuleKey[]): { principal: Entree[]; bas: ModuleKey[] } {
@@ -36,7 +36,7 @@ function construireMenu(autorises: ModuleKey[]): { principal: Entree[]; bas: Mod
   groupe({ id: "vente", ...VENTE }, ["crm", "estimateur"]);
   ajoute("onboarding", "logements", "calendrier");
   groupe({ id: "operations", ...OPERATIONS }, ["menage", "maintenance", "stock", "checklists"]);
-  ajoute("comptabilite", "rh");
+  ajoute("comptabilite", "rh", "recrutement");
   return { principal, bas: a.has("parametres") ? ["parametres"] : [] };
 }
 

@@ -16,7 +16,7 @@ await db.exec(`
   grant usage on schema public to authenticated;
   grant usage on schema auth to authenticated;
 `);
-const FICHIERS = ["0001_fondations.sql", "0002_logements.sql", "0003_calendrier.sql", "0005_comptabilite.sql", "0007_operations.sql", "0008_taches.sql", "0009_crm_marketing.sql", "0010_strategie_rh.sql", "0011_versements_sejour.sql", "0012_menage_encaisse_par.sql", "0013_estimateur.sql", "0014_creative_intelligence.sql", "0015_estimateur_v2.sql", "0016_estimateur_pdf.sql"];
+const FICHIERS = ["0001_fondations.sql", "0002_logements.sql", "0003_calendrier.sql", "0005_comptabilite.sql", "0007_operations.sql", "0008_taches.sql", "0009_crm_marketing.sql", "0010_strategie_rh.sql", "0011_versements_sejour.sql", "0012_menage_encaisse_par.sql", "0013_estimateur.sql", "0014_creative_intelligence.sql", "0015_estimateur_v2.sql", "0016_estimateur_pdf.sql", "0017_recrutement.sql"];
 for (let passe = 0; passe < 2; passe++) {
   for (const f of FICHIERS) await db.exec(readFileSync(R + f, "utf8")); // la 2e passe vérifie que les scripts sont relançables
   if (passe === 0) await db.exec(`grant select, insert, update, delete on all tables in schema public to authenticated;`);
@@ -676,5 +676,45 @@ await echoue("amine", `insert into public.marche_captures (import_id, chemin, ty
 assert.deepEqual((await db.query(`select public, file_size_limit::int taille, allowed_mime_types types from storage.buckets where id='marche'`)).rows[0], { public: false, taille: 15728640, types: ["image/png", "image/jpeg", "image/webp", "application/pdf"] });
 await comme("amine", `insert into public.marche_captures (import_id, chemin, nom, type_mime, taille) values ($1,'imports/x/rapport.pdf','rapport.pdf','application/pdf',1782579)`, [impBr2]);
 console.log("✔ imports : brouillons supprimables, imports validés conservés, rapports PDF acceptés, autres formats refusés (aussi dans le stockage privé)");
+
+// ============================ Recrutement : candidats ============================
+await creer("recruteur", "recruteur@x.ma");
+await db.query(`insert into public.profiles (id,email,prenom,nom,type) values ($1,'recruteur@x.ma','Rec','R','equipe')`, [ids.recruteur]);
+await db.query(`insert into public.permissions values ($1,'recrutement',true,true)`, [ids.recruteur]);
+await creer("lecteurrec", "lecteurrec@x.ma");
+await db.query(`insert into public.profiles (id,email,prenom,nom,type) values ($1,'lecteurrec@x.ma','Lec','T','equipe')`, [ids.lecteurrec]);
+await db.query(`insert into public.permissions values ($1,'recrutement',true,false)`, [ids.lecteurrec]);
+await db.query(`insert into public.permissions values ($1,'recrutement',true,true)`, [ids.presta]); // un prestataire n'y accède jamais, même avec le droit coché par erreur
+
+const cand = (await comme("recruteur", `insert into public.candidats (nom, telephone, poste) values ('Samira B.','0612345678','setter') returning id, statut, note_vocale, experience, notes, onboarding, date_ajout`)).rows[0];
+assert.deepEqual([cand.statut, cand.note_vocale, cand.experience, cand.notes, cand.onboarding], ["nouveau", 0, false, "", []]);
+assert.ok(cand.date_ajout, "date d'ajout automatique");
+await echoue("recruteur", `insert into public.candidats (nom, telephone, poste) values ('  ','0612345678','setter')`, [], "nom vide");
+for (const tel of ["123", "+212612345678", "0812345678", "06123456789", ""]) await echoue("recruteur", `insert into public.candidats (nom, telephone, poste) values ('X',$1,'setter')`, [tel], `téléphone ${tel}`);
+await echoue("recruteur", `insert into public.candidats (nom, telephone, poste, note_vocale) values ('X','0612345678','setter',6)`, [], "note 6");
+await echoue("recruteur", `insert into public.candidats (nom, telephone, poste, note_vocale) values ('X','0612345678','setter',-1)`, [], "note négative");
+await echoue("recruteur", `insert into public.candidats (nom, telephone, poste, statut) values ('X','0612345678','setter','licencie')`, [], "statut inconnu");
+await echoue("recruteur", `insert into public.candidats (nom, telephone, poste) values ('X','0612345678','')`, [], "poste vide");
+await echoue("recruteur", `update public.candidats set onboarding = '{"a":1}' where id=$1`, [cand.id], "onboarding qui n'est pas une liste");
+
+// Statut en un clic et progression de l'onboarding
+await comme("recruteur", `update public.candidats set statut='recrute' where id=$1`, [cand.id]);
+await comme("recruteur", `update public.candidats set onboarding = '["convention","acces_crm"]' where id=$1`, [cand.id]);
+const relu = (await comme("recruteur", `select statut, onboarding from public.candidats where id=$1`, [cand.id])).rows[0];
+assert.deepEqual([relu.statut, relu.onboarding], ["recrute", ["convention", "acces_crm"]]);
+
+// Droits : lecture seule pour « Voir » ; rien pour les autres, même avec le droit RH ; prestataire exclu
+assert.equal((await comme("lecteurrec", `select * from public.candidats`)).rows.length, 1);
+await echoue("lecteurrec", `insert into public.candidats (nom, telephone, poste) values ('Intrus','0612345678','setter')`, [], "ajout en lecture seule");
+assert.equal((await comme("lecteurrec", `update public.candidats set statut='refuse' returning id`)).rowCount, 0);
+assert.equal((await comme("lecteurrec", `delete from public.candidats returning id`)).rowCount, 0);
+for (const qui of ["abdel", "equipe2", "rhmanager", "chef", "sales", "marketeur", "presta", "proprio"]) {
+  assert.equal((await comme(qui, `select * from public.candidats`)).rows.length, 0, `${qui} ne doit pas lire les candidats`);
+}
+await echoue("presta", `insert into public.candidats (nom, telephone, poste) values ('Intrus','0612345678','setter')`, [], "prestataire");
+await echoue("rhmanager", `insert into public.candidats (nom, telephone, poste) values ('Intrus','0612345678','setter')`, [], "droit RH sans droit Recrutement");
+assert.equal((await comme("amine", `select * from public.candidats`)).rows.length, 1); // l'administrateur passe sans droit à cocher
+assert.equal((await comme("recruteur", `delete from public.candidats where id=$1 returning id`, [cand.id])).rowCount, 1);
+console.log("✔ recrutement : candidats contrôlés (téléphone marocain, note 0-5, statut), droit Recrutement requis, prestataire exclu");
 
 console.log("\nTOUS LES CONTRÔLES SQL SONT OK");
