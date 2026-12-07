@@ -16,7 +16,7 @@ await db.exec(`
   grant usage on schema public to authenticated;
   grant usage on schema auth to authenticated;
 `);
-const FICHIERS = ["0001_fondations.sql", "0002_logements.sql", "0003_calendrier.sql", "0005_comptabilite.sql", "0007_operations.sql", "0008_taches.sql", "0009_crm_marketing.sql", "0010_strategie_rh.sql", "0011_versements_sejour.sql", "0012_menage_encaisse_par.sql", "0013_estimateur.sql", "0014_creative_intelligence.sql", "0015_estimateur_v2.sql", "0016_estimateur_pdf.sql", "0017_recrutement.sql", "0018_recrutement_poste_actuel.sql"];
+const FICHIERS = ["0001_fondations.sql", "0002_logements.sql", "0003_calendrier.sql", "0005_comptabilite.sql", "0007_operations.sql", "0008_taches.sql", "0009_crm_marketing.sql", "0010_strategie_rh.sql", "0011_versements_sejour.sql", "0012_menage_encaisse_par.sql", "0013_estimateur.sql", "0014_creative_intelligence.sql", "0015_estimateur_v2.sql", "0016_estimateur_pdf.sql", "0017_recrutement.sql", "0018_recrutement_poste_actuel.sql", "0019_recrutement_postes.sql"];
 for (let passe = 0; passe < 2; passe++) {
   for (const f of FICHIERS) await db.exec(readFileSync(R + f, "utf8")); // la 2e passe vérifie que les scripts sont relançables
   if (passe === 0) await db.exec(`grant select, insert, update, delete on all tables in schema public to authenticated;`);
@@ -720,5 +720,34 @@ await echoue("rhmanager", `insert into public.candidats (nom, telephone, poste) 
 assert.equal((await comme("amine", `select * from public.candidats`)).rows.length, 1); // l'administrateur passe sans droit à cocher
 assert.equal((await comme("recruteur", `delete from public.candidats where id=$1 returning id`, [cand.id])).rowCount, 1);
 console.log("✔ recrutement : candidats contrôlés (téléphone marocain, note 0-5, statut), droit Recrutement requis, prestataire exclu");
+
+// Postes de recrutement : créés dans l'application, avec leur équipe / pôle
+assert.deepEqual((await db.query(`select code, pole from public.recrutement_postes order by code`)).rows.map((r) => [r.code, r.pole]), [["check_in", "Opérations"], ["menage", "Opérations"], ["setter", "Sales / CRM"]]);
+await comme("recruteur", `insert into public.recrutement_postes (code, nom, pole) values ('closer','Closer','Sales / CRM')`);
+await echoue("recruteur", `insert into public.recrutement_postes (code, nom, pole) values ('closer','Closer bis','Sales / CRM')`, [], "identifiant de poste en double");
+for (const code of ["Closer Bad!", "", "a-b"]) await echoue("recruteur", `insert into public.recrutement_postes (code, nom, pole) values ($1,'X','Sales / CRM')`, [code], `identifiant ${code}`);
+await echoue("recruteur", `insert into public.recrutement_postes (code, nom, pole) values ('sans_nom','  ','Sales / CRM')`, [], "nom de poste vide");
+await echoue("recruteur", `insert into public.recrutement_postes (code, nom, pole) values ('sans_pole','X','')`, [], "pôle vide");
+// Un candidat ne peut être rattaché qu'à un poste qui existe ; un poste qui a des candidats ne se supprime pas
+await echoue("recruteur", `insert into public.candidats (nom, telephone, poste) values ('X','0612345678','inconnu')`, [], "poste inexistant");
+const cc = (await comme("recruteur", `insert into public.candidats (nom, telephone, poste) values ('Candidat closer','0612345678','closer') returning id`)).rows[0].id;
+await echoue("recruteur", `delete from public.recrutement_postes where code='closer'`, [], "poste avec candidats");
+await comme("recruteur", `update public.recrutement_postes set nom='Closer senior', pole='Marketing' where code='closer'`); // renommer / changer de pôle : sans effet sur les candidats
+assert.equal((await comme("recruteur", `select poste from public.candidats where id=$1`, [cc])).rows[0].poste, "closer");
+await comme("recruteur", `update public.recrutement_postes set code='closer_vente' where code='closer'`); // l'identifiant suit sur les candidats
+assert.equal((await comme("recruteur", `select poste from public.candidats where id=$1`, [cc])).rows[0].poste, "closer_vente");
+await comme("recruteur", `delete from public.candidats where id=$1`, [cc]);
+assert.equal((await comme("recruteur", `delete from public.recrutement_postes where code='closer_vente' returning code`)).rowCount, 1);
+// Droits : lecture seule pour « Voir » ; rien pour les autres, même avec le droit RH ; prestataire exclu
+assert.equal((await comme("lecteurrec", `select * from public.recrutement_postes`)).rows.length, 3);
+await echoue("lecteurrec", `insert into public.recrutement_postes (code, nom, pole) values ('intrus','Intrus','Sales / CRM')`, [], "ajout de poste en lecture seule");
+assert.equal((await comme("lecteurrec", `update public.recrutement_postes set nom='X' returning code`)).rowCount, 0);
+assert.equal((await comme("lecteurrec", `delete from public.recrutement_postes returning code`)).rowCount, 0);
+for (const qui of ["abdel", "equipe2", "rhmanager", "chef", "sales", "marketeur", "presta", "proprio"]) {
+  assert.equal((await comme(qui, `select * from public.recrutement_postes`)).rows.length, 0, `${qui} ne doit pas lire les postes de recrutement`);
+}
+await echoue("presta", `insert into public.recrutement_postes (code, nom, pole) values ('intrus','Intrus','Sales / CRM')`, [], "prestataire");
+assert.equal((await comme("amine", `select * from public.recrutement_postes`)).rows.length, 3);
+console.log("✔ postes de recrutement : identifiant et pôle contrôlés, candidats liés à un poste existant, suppression refusée tant qu'il a des candidats, mêmes droits que les candidats");
 
 console.log("\nTOUS LES CONTRÔLES SQL SONT OK");
