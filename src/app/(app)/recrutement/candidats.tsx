@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronDown, MessageCircle, Pencil, Plus, Star, Trash2, UserSearch, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, MessageCircle, Pencil, Plus, Star, Trash2, UserSearch, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { Badge, buttonClass, Card, Field, Input, Notice, PageHeader, Select, Spinner, Textarea } from "@/components/ui";
@@ -16,13 +17,14 @@ import {
   libellePoste,
   libelleStatut,
   lienWhatsapp,
-  POSTES,
   progression,
   STATUTS,
   type Candidat,
+  type Poste,
   type Statut,
 } from "@/lib/recrutement";
 import { changerStatut, cocherEtape, enregistrerCandidat, supprimerCandidat } from "./actions";
+import { essayer } from "./essayer";
 
 /** Couleur du bouton de statut quand il est le statut actuel du candidat. */
 const STATUT_ACTIF: Record<Ton, string> = {
@@ -36,15 +38,6 @@ const STATUT_ACTIF: Record<Ton, string> = {
 const PILULE = "press inline-flex items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60";
 
 type Annulation = { id: string; nom: string; ancien: Statut; nouveau: Statut };
-
-/** Lance une action serveur ; renvoie un message d'erreur (jamais d'exception) pour ne pas faire planter l'écran. */
-async function essayer(action: () => Promise<{ erreur?: string } | undefined>): Promise<string | undefined> {
-  try {
-    return (await action())?.erreur;
-  } catch {
-    return "L'enregistrement a échoué (connexion ?). Réessayez dans un instant.";
-  }
-}
 
 /* ---------------------------------- Étoiles ---------------------------------- */
 
@@ -60,7 +53,11 @@ function Etoiles({ note }: { note: number }) {
 
 /* ---------------------------------- Écran ---------------------------------- */
 
-export function Candidats({ candidats, modifiable }: { candidats: Candidat[]; modifiable: boolean }) {
+/**
+ * Page des candidats. `courant` = le poste ouvert depuis la liste des postes (page limitée à ce poste) ;
+ * sans `courant`, tous les candidats de tous les postes, avec un filtre par poste.
+ */
+export function Candidats({ candidats, postes, courant, modifiable }: { candidats: Candidat[]; postes: Poste[]; courant?: Poste; modifiable: boolean }) {
   const router = useRouter();
   const boite = useRef<HTMLDialogElement>(null);
   const [, demarrer] = useTransition();
@@ -80,8 +77,10 @@ export function Candidats({ candidats, modifiable }: { candidats: Candidat[]; mo
   const [annulation, setAnnulation] = useState<Annulation | null>(null);
   const [fiche, setFiche] = useState<{ candidat?: Candidat } | null>(null);
 
-  const compteurs = compter(liste, poste);
-  const visibles = filtrer(liste, { statut, poste });
+  const posteAffiche = courant ? courant.code : poste;
+  const compteurs = compter(liste, posteAffiche);
+  const visibles = filtrer(liste, { statut, poste: posteAffiche });
+  const peutAjouter = modifiable && postes.length > 0;
 
   const ouvrirFiche = (candidat?: Candidat) => {
     setFiche({ candidat });
@@ -123,18 +122,21 @@ export function Candidats({ candidats, modifiable }: { candidats: Candidat[]; mo
     if (creation) {
       // Le nouveau candidat est « Nouveau » : on s'assure qu'il est visible dans la liste affichée.
       if (statut !== "tous" && statut !== "nouveau") setStatut("tous");
-      if (poste !== "tous" && poste !== posteSaisi) setPoste("tous");
+      if (!courant && poste !== "tous" && poste !== posteSaisi) setPoste("tous");
     }
     router.refresh();
   }
 
   return (
     <>
+      <Link href="/recrutement" className="press -mt-2 mb-3 inline-flex min-h-9 items-center gap-1 rounded-lg pr-2 text-sm font-medium text-ink-2 hover:text-ink">
+        <ChevronLeft className="h-4 w-4" /> Tous les postes
+      </Link>
       <PageHeader
-        titre="Recrutement"
-        description="Les candidats, leurs notes vocales et l'onboarding des recrutés."
+        titre={courant ? courant.nom : "Tous les candidats"}
+        description={courant ? `${courant.pole} · Candidats, notes vocales et onboarding des recrutés.` : "Les candidats de tous les postes."}
         action={
-          modifiable ? (
+          peutAjouter ? (
             <button type="button" onClick={() => ouvrirFiche()} className={buttonClass("primary", "md")}>
               <Plus className="h-4 w-4" /> Candidat
             </button>
@@ -163,20 +165,22 @@ export function Candidats({ candidats, modifiable }: { candidats: Candidat[]; mo
                 );
               })}
             </div>
-            <div role="group" aria-label="Filtrer par poste" className="flex flex-wrap items-center gap-2">
-              <span className="text-sm text-ink-3">Poste</span>
-              {[{ value: "tous", label: "Tous" }, ...POSTES].map((p) => (
-                <button
-                  key={p.value}
-                  type="button"
-                  aria-pressed={poste === p.value}
-                  onClick={() => setPoste(p.value)}
-                  className={cn(PILULE, "h-9", poste === p.value ? "border-wine-600 bg-wine-50 font-semibold text-wine-800" : "border-line bg-surface text-ink-2 hover:bg-sunken")}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
+            {courant ? null : (
+              <div role="group" aria-label="Filtrer par poste" className="flex flex-wrap items-center gap-2">
+                <span className="text-sm text-ink-3">Poste</span>
+                {[{ code: "tous", nom: "Tous" }, ...postes].map((p) => (
+                  <button
+                    key={p.code}
+                    type="button"
+                    aria-pressed={poste === p.code}
+                    onClick={() => setPoste(p.code)}
+                    className={cn(PILULE, "h-9", poste === p.code ? "border-wine-600 bg-wine-50 font-semibold text-wine-800" : "border-line bg-surface text-ink-2 hover:bg-sunken")}
+                  >
+                    {p.nom}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {erreur ? <Notice ton="danger">{erreur}</Notice> : null}
@@ -201,7 +205,7 @@ export function Candidats({ candidats, modifiable }: { candidats: Candidat[]; mo
           {visibles.length ? (
             <ul className="space-y-3">
               {visibles.map((c) => (
-                <Ligne key={c.id} c={c} modifiable={modifiable} ouvert={ouverts.includes(c.id)} onBasculer={() => basculerOuvert(c.id)} onStatut={(s) => enregistrerStatut(c, s, true)} onCocher={(id, v) => cocher(c, id, v)} onModifier={() => ouvrirFiche(c)} />
+                <Ligne key={c.id} c={c} nomPoste={libellePoste(postes, c.poste)} afficherPoste={!courant} modifiable={modifiable} ouvert={ouverts.includes(c.id)} onBasculer={() => basculerOuvert(c.id)} onStatut={(s) => enregistrerStatut(c, s, true)} onCocher={(id, v) => cocher(c, id, v)} onModifier={() => ouvrirFiche(c)} />
               ))}
             </ul>
           ) : (
@@ -215,9 +219,9 @@ export function Candidats({ candidats, modifiable }: { candidats: Candidat[]; mo
           </span>
           <h2 className="mt-4 font-display text-xl font-semibold tracking-tight">Aucun candidat pour l&apos;instant</h2>
           <p className="mt-1 max-w-md text-ink-2 text-pretty">
-            {modifiable ? "Ajoutez chaque candidat après sa note vocale : nom, numéro, poste et note. La liste se trie toute seule." : "Les candidats ajoutés apparaîtront ici."}
+            {peutAjouter ? "Ajoutez chaque candidat après sa note vocale : nom, numéro, poste et note. La liste se trie toute seule." : modifiable ? "Créez d'abord un poste dans la liste des postes." : "Les candidats ajoutés apparaîtront ici."}
           </p>
-          {modifiable ? (
+          {peutAjouter ? (
             <button type="button" onClick={() => ouvrirFiche()} className={buttonClass("primary", "md", "mt-5")}>
               <Plus className="h-4 w-4" /> Candidat
             </button>
@@ -238,7 +242,7 @@ export function Candidats({ candidats, modifiable }: { candidats: Candidat[]; mo
             <X className="h-5 w-5" />
           </button>
         </div>
-        {fiche ? <FormulaireCandidat candidat={fiche.candidat} posteParDefaut={poste !== "tous" ? poste : POSTES[0].value} onEnregistre={apresEnregistrement} onAnnuler={fermerFiche} /> : null}
+        {fiche ? <FormulaireCandidat candidat={fiche.candidat} postes={postes} posteParDefaut={courant ? courant.code : poste !== "tous" ? poste : postes[0].code} onEnregistre={apresEnregistrement} onAnnuler={fermerFiche} /> : null}
       </dialog>
     </>
   );
@@ -248,6 +252,8 @@ export function Candidats({ candidats, modifiable }: { candidats: Candidat[]; mo
 
 function Ligne({
   c,
+  nomPoste,
+  afficherPoste,
   modifiable,
   ouvert,
   onBasculer,
@@ -256,6 +262,8 @@ function Ligne({
   onModifier,
 }: {
   c: Candidat;
+  nomPoste: string;
+  afficherPoste: boolean;
   modifiable: boolean;
   ouvert: boolean;
   onBasculer: () => void;
@@ -276,7 +284,7 @@ function Ligne({
           <div className="min-w-0 flex-1 basis-40">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h2 className={cn("truncate text-[1.05rem] font-semibold", c.statut === "refuse" && "text-ink-2")}>{c.nom}</h2>
-              <Badge ton="marque">{libellePoste(c.poste)}</Badge>
+              {afficherPoste ? <Badge ton="marque">{nomPoste}</Badge> : null}
               {c.experience ? <Badge ton="ok">Expérience</Badge> : <Badge>Sans expérience</Badge>}
             </div>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-2">
@@ -367,7 +375,7 @@ function Ligne({
               ) : null}
             </div>
           ) : (
-            <p className="border-t border-line px-4 py-3 text-sm text-ink-3">Pas encore de check-list d&apos;onboarding pour le poste « {libellePoste(c.poste)} ».</p>
+            <p className="border-t border-line px-4 py-3 text-sm text-ink-3">Pas encore de check-list d&apos;onboarding pour le poste « {nomPoste} ».</p>
           )
         ) : null}
       </Card>
@@ -377,7 +385,7 @@ function Ligne({
 
 /* ---------------------------------- Formulaire d'ajout / de modification ---------------------------------- */
 
-function FormulaireCandidat({ candidat, posteParDefaut, onEnregistre, onAnnuler }: { candidat?: Candidat; posteParDefaut: string; onEnregistre: (poste: string, creation: boolean) => void; onAnnuler: () => void }) {
+function FormulaireCandidat({ candidat, postes, posteParDefaut, onEnregistre, onAnnuler }: { candidat?: Candidat; postes: Poste[]; posteParDefaut: string; onEnregistre: (poste: string, creation: boolean) => void; onAnnuler: () => void }) {
   const router = useRouter();
   const [enCours, demarrer] = useTransition();
   const [note, setNote] = useState(candidat?.note_vocale ?? 0);
@@ -420,9 +428,9 @@ function FormulaireCandidat({ candidat, posteParDefaut, onEnregistre, onAnnuler 
         </Field>
         <Field label="Poste" htmlFor="cand-poste">
           <Select id="cand-poste" name="poste" defaultValue={candidat?.poste ?? posteParDefaut}>
-            {POSTES.map((p) => (
-              <option key={p.value} value={p.value}>
-                {p.label}
+            {postes.map((p) => (
+              <option key={p.code} value={p.code}>
+                {p.nom}
               </option>
             ))}
           </Select>

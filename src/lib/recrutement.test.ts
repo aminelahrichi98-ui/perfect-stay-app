@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { basculerEtape, CHECKLISTS, compter, comparerCandidats, etapesDuPoste, filtrer, formaterTelephone, lienWhatsapp, lireCandidat, normaliserTelephone, POSTES, progression, STATUTS, trier, validerSaisie, type Candidat } from "./recrutement.ts";
+import { basculerEtape, CHECKLISTS, codePourPoste, compter, compterParPoste, comparerCandidats, etapesDuPoste, filtrer, formaterTelephone, grouperParPole, libellePoste, lienWhatsapp, lireCandidat, lirePoste, nomDejaPris, normaliserTelephone, progression, racineNom, STATUTS, trier, validerPoste, validerSaisie, type Candidat, type Poste } from "./recrutement.ts";
 
 const cand = (id: string, plus: Partial<Candidat> = {}): Candidat => ({ id, nom: id, telephone: "0612345678", poste: "setter", note_vocale: 0, experience: false, poste_actuel: "", experience_poste: "", statut: "nouveau", notes: "", onboarding: [], date_ajout: "2026-12-01T10:00:00Z", ...plus });
 
@@ -61,6 +61,19 @@ test("filtres et compteurs : le compteur suit le poste choisi", () => {
   assert.equal(filtrer(liste, { statut: "entretien", poste: "tous" }).length, 0);
 });
 
+test("compteurs par poste : total et statuts, un poste sans candidat est absent", () => {
+  const r = compterParPoste([
+    { poste: "setter", statut: "nouveau" },
+    { poste: "setter", statut: "a_rappeler" },
+    { poste: "setter", statut: "a_rappeler" },
+    { poste: "menage", statut: "recrute" },
+    { poste: "menage", statut: "bizarre" },
+  ]);
+  assert.deepEqual(r.setter, { tous: 3, nouveau: 1, a_rappeler: 2, entretien: 0, refuse: 0, recrute: 0 });
+  assert.deepEqual(r.menage, { tous: 2, nouveau: 0, a_rappeler: 0, entretien: 0, refuse: 0, recrute: 1 });
+  assert.equal(r.check_in, undefined);
+});
+
 test("onboarding : modèle Setter à 10 étapes, progression X/Y, bascule sûre", () => {
   assert.equal(etapesDuPoste("setter").length, 10);
   assert.equal(new Set(etapesDuPoste("setter").map((e) => e.id)).size, 10, "identifiants uniques");
@@ -78,10 +91,57 @@ test("onboarding : modèle Setter à 10 étapes, progression X/Y, bascule sûre"
   assert.equal(basculerEtape([], "menage", "convention", true), null);
 });
 
-test("listes : postes, statuts et modèles cohérents", () => {
-  assert.deepEqual(POSTES.map((p) => p.label), ["Setter", "Ménage", "Check-in"]);
+test("listes : statuts et modèles de check-list cohérents", () => {
   assert.deepEqual(STATUTS.map((s) => s.label), ["Nouveau", "À rappeler", "Entretien", "Refusé", "Recruté"]);
-  for (const p of POSTES) assert.ok(p.value in CHECKLISTS, `modèle de check-list prévu pour ${p.value}`);
+  assert.deepEqual(Object.keys(CHECKLISTS).sort(), ["check_in", "menage", "setter"]); // les trois postes de base de la migration 0019
+});
+
+test("postes : identifiant stable tiré du nom, sans accents, jamais en double", () => {
+  assert.equal(racineNom("  Responsable Ménage  "), "responsable_menage");
+  assert.equal(racineNom("Check-in / Accueil"), "check_in_accueil");
+  assert.equal(racineNom("Chargé(e) d'événements"), "charge_e_d_evenements");
+  assert.equal(racineNom("مسؤول"), "");
+  assert.equal(codePourPoste("Community manager", ["setter"]), "community_manager");
+  assert.equal(codePourPoste("Setter", ["setter"]), "setter_2");
+  assert.equal(codePourPoste("Setter", ["setter", "setter_2"]), "setter_3");
+  assert.equal(codePourPoste("مسؤول", []), "poste");
+  assert.equal(codePourPoste("مسؤول", ["poste"]), "poste_2");
+  assert.equal(codePourPoste("Tous", []), "tous_2", "« tous » est réservé (adresse de la liste complète)");
+  assert.match(codePourPoste("x".repeat(200), []), /^[a-z0-9_]{1,60}$/);
+});
+
+test("postes : doublons de nom repérés sans tenir compte des accents ni des majuscules", () => {
+  const postes: Poste[] = [{ code: "menage", nom: "Ménage", pole: "Opérations" }, { code: "setter", nom: "Setter", pole: "Sales / CRM" }];
+  assert.equal(nomDejaPris("menage", postes), true);
+  assert.equal(nomDejaPris("  MÉNAGE ", postes), true);
+  assert.equal(nomDejaPris("Ménage", postes, "menage"), false, "un poste ne s'oppose pas à lui-même");
+  assert.equal(nomDejaPris("Closer", postes), false);
+  assert.equal(nomDejaPris("مسؤول", postes), false);
+});
+
+test("postes : saisie contrôlée (nom, pôle) et lecture sûre", () => {
+  const poles = ["Sales / CRM", "Opérations"];
+  assert.deepEqual(validerPoste({ nom: "  Agent   de  ménage ", pole: "Opérations" }, poles), { ok: true, valeur: { nom: "Agent de ménage", pole: "Opérations" } });
+  assert.match((validerPoste({ nom: " ", pole: "Opérations" }, poles) as { erreur: string }).erreur, /nom du poste/);
+  assert.match((validerPoste({ nom: "x".repeat(101), pole: "Opérations" }, poles) as { erreur: string }).erreur, /trop long/);
+  assert.match((validerPoste({ nom: "Closer", pole: "Pirates" }, poles) as { erreur: string }).erreur, /pôle/);
+  assert.deepEqual(lirePoste({ code: "setter", nom: null, pole: "Sales / CRM", autre: 1 }), { code: "setter", nom: "", pole: "Sales / CRM" });
+  assert.equal(libellePoste([{ code: "setter", nom: "Setter", pole: "x" }], "setter"), "Setter");
+  assert.equal(libellePoste([], "ancien_poste"), "ancien_poste", "poste disparu : on montre l'identifiant");
+});
+
+test("postes : regroupés par pôle, dans l'ordre des pôles, pôles vides absents", () => {
+  const poles = ["Sales / CRM", "Marketing", "Opérations"];
+  const postes = [
+    { nom: "Ménage", pole: "Opérations" },
+    { nom: "Setter", pole: "Sales / CRM" },
+    { nom: "Check-in", pole: "Opérations" },
+    { nom: "Ancien", pole: "Pôle disparu" },
+  ];
+  const g = grouperParPole(postes, poles);
+  assert.deepEqual(g.map((x) => x.pole), ["Sales / CRM", "Opérations", "Pôle disparu"]);
+  assert.deepEqual(g[1].postes.map((p) => p.nom), ["Check-in", "Ménage"]);
+  assert.deepEqual(grouperParPole([], poles), []);
 });
 
 test("saisie : valeurs propres, erreurs en français", () => {
@@ -90,7 +150,9 @@ test("saisie : valeurs propres, erreurs en français", () => {
   const base = { nom: "A", telephone: "0612345678", poste: "setter", note_vocale: 0, experience: false, poste_actuel: "", experience_poste: "", notes: "" };
   assert.match((validerSaisie({ ...base, nom: " " }) as { erreur: string }).erreur, /nom/);
   assert.match((validerSaisie({ ...base, telephone: "123" }) as { erreur: string }).erreur, /Numéro marocain invalide/);
-  assert.match((validerSaisie({ ...base, poste: "pirate" }) as { erreur: string }).erreur, /poste/);
+  assert.match((validerSaisie({ ...base, poste: "Poste inconnu !" }) as { erreur: string }).erreur, /poste/);
+  assert.match((validerSaisie({ ...base, poste: "" }) as { erreur: string }).erreur, /poste/);
+  assert.equal(validerSaisie({ ...base, poste: "responsable_menage" }).ok, true, "un poste créé dans l'écran est accepté (son existence est vérifiée côté serveur)");
   assert.match((validerSaisie({ ...base, note_vocale: 6 }) as { erreur: string }).erreur, /0 à 5/);
   assert.match((validerSaisie({ ...base, note_vocale: 2.5 }) as { erreur: string }).erreur, /0 à 5/);
   assert.match((validerSaisie({ ...base, statut: "licencié" }) as { erreur: string }).erreur, /Statut/);

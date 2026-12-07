@@ -1,26 +1,21 @@
 /*
   Module « Recrutement » : logique pure (sans base de données), testée dans recrutement.test.ts.
 
+  Les postes se créent dans l'écran Recrutement (ils sont enregistrés en base, avec leur équipe / pôle).
   POUR MODIFIER LES LISTES, c'est ici :
-  - POSTES       : les postes proposés (liste déroulante et filtre). Ajouter une ligne { value, label }.
-  - CHECKLISTS   : les étapes d'onboarding de chaque poste, indexées par la « value » du poste.
+  - CHECKLISTS   : les étapes d'onboarding de chaque poste, indexées par l'identifiant (code) du poste.
   - STATUTS      : les 5 statuts (leur identifiant est aussi contrôlé par la base de données).
+  - La liste des équipes / pôles proposés est POLES, dans src/lib/modules.ts.
 */
 import type { Ton } from "./crm.ts";
 
 /* ------------------------------ Listes modifiables ------------------------------ */
 
-export const POSTES = [
-  { value: "setter", label: "Setter" },
-  { value: "menage", label: "Ménage" },
-  { value: "check_in", label: "Check-in" },
-] as const satisfies readonly { value: string; label: string }[];
-
 /**
  * Étapes d'onboarding par poste. L'« id » de chaque étape est enregistré quand elle est cochée : ne le changez pas
  * pour une étape existante (changer le libellé est sans risque). Ajouter ou retirer une étape est sans risque aussi :
  * le « X/Y » ne compte que les étapes qui existent encore.
- * Une liste vide = pas de check-list pour ce poste (à fournir plus tard).
+ * Une liste vide, ou un poste absent d'ici (un poste créé dans l'écran), = pas de check-list pour ce poste (à fournir plus tard).
  */
 export const CHECKLISTS: Record<string, { id: string; libelle: string }[]> = {
   setter: [
@@ -55,9 +50,67 @@ export const STATUT_PAR_DEFAUT: Statut = "nouveau";
 export const DATE_RECENTE_D_ABORD = false;
 
 export const libelleStatut = (v: string) => STATUTS.find((s) => s.value === v)?.label ?? v;
-export const libellePoste = (v: string) => POSTES.find((p) => p.value === v)?.label ?? v;
 export const statutValide = (v: unknown): v is Statut => STATUTS.some((s) => s.value === v);
-export const posteValide = (v: unknown): v is string => POSTES.some((p) => p.value === v);
+
+/* ------------------------------ Postes et équipes / pôles ------------------------------ */
+
+export type Poste = { code: string; nom: string; pole: string };
+
+export function lirePoste(l: Record<string, unknown>): Poste {
+  return { code: String(l.code ?? ""), nom: String(l.nom ?? ""), pole: String(l.pole ?? "") };
+}
+
+/** Nom d'un poste à partir de son identifiant (l'identifiant lui-même si le poste n'existe plus). */
+export const libellePoste = (postes: readonly Poste[], code: string) => postes.find((p) => p.code === code)?.nom ?? code;
+
+/** Identifiants qu'un poste ne peut pas prendre (ils servent d'adresse : /recrutement/tous = tous les candidats). */
+const CODES_RESERVES = ["tous"];
+
+/** « Responsable Ménage » → « responsable_menage » (sans accents, en minuscules). Vide si le nom n'a aucune lettre ni chiffre latin. */
+export function racineNom(nom: string): string {
+  return nom
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 40)
+    .replace(/_+$/, "");
+}
+
+/** Identifiant stable d'un nouveau poste, différent de tous ceux qui existent (setter, setter_2…). */
+export function codePourPoste(nom: string, existants: readonly string[]): string {
+  const base = racineNom(nom) || "poste";
+  const pris = new Set([...existants, ...CODES_RESERVES]);
+  if (!pris.has(base)) return base;
+  for (let i = 2; ; i++) {
+    const essai = `${base}_${i}`;
+    if (!pris.has(essai)) return essai;
+  }
+}
+
+/** Un autre poste porte-t-il déjà ce nom (sans tenir compte des majuscules ni des accents) ? */
+export function nomDejaPris(nom: string, postes: readonly Poste[], ignorer?: string): boolean {
+  const r = racineNom(nom);
+  return r !== "" && postes.some((p) => p.code !== ignorer && racineNom(p.nom) === r);
+}
+
+/** Contrôle de la saisie d'un poste (côté serveur) : valeurs propres ou message d'erreur en français. */
+export function validerPoste(s: { nom: string; pole: string }, poles: readonly string[]): { ok: true; valeur: { nom: string; pole: string } } | { ok: false; erreur: string } {
+  const nom = String(s.nom ?? "").trim().replace(/\s+/g, " ");
+  if (!nom) return { ok: false, erreur: "Indiquez le nom du poste." };
+  if (nom.length > 100) return { ok: false, erreur: "Le nom du poste est trop long." };
+  if (!poles.includes(s.pole)) return { ok: false, erreur: "Choisissez l'équipe ou le pôle." };
+  return { ok: true, valeur: { nom, pole: s.pole } };
+}
+
+/** Postes regroupés par équipe / pôle, dans l'ordre de la liste des pôles ; seuls les pôles qui ont des postes sont renvoyés. */
+export function grouperParPole<T extends { nom: string; pole: string }>(postes: readonly T[], poles: readonly string[]): { pole: string; postes: T[] }[] {
+  const ordre = [...poles, ...[...new Set(postes.map((p) => p.pole))].filter((p) => !poles.includes(p))]; // un pôle retiré de la liste reste visible
+  return ordre
+    .map((pole) => ({ pole, postes: postes.filter((p) => p.pole === pole).sort((a, b) => a.nom.localeCompare(b.nom, "fr")) }))
+    .filter((g) => g.postes.length > 0);
+}
 
 /* ------------------------------ Candidats ------------------------------ */
 
@@ -164,6 +217,17 @@ export function compter(liste: Candidat[], poste: string | "tous"): Record<Statu
   return r;
 }
 
+/** Nombre de candidats par poste puis par statut (pour la liste des postes). Statut inconnu : compté dans « tous » seulement. */
+export function compterParPoste(lignes: readonly { poste: string; statut: unknown }[]): Record<string, Record<Statut | "tous", number>> {
+  const r: Record<string, Record<Statut | "tous", number>> = {};
+  for (const l of lignes) {
+    const c = (r[l.poste] ??= { tous: 0, nouveau: 0, a_rappeler: 0, entretien: 0, refuse: 0, recrute: 0 });
+    c.tous += 1;
+    if (statutValide(l.statut)) c[l.statut] += 1;
+  }
+  return r;
+}
+
 /* ------------------------------ Onboarding ------------------------------ */
 
 export const etapesDuPoste = (poste: string) => CHECKLISTS[poste] ?? [];
@@ -193,7 +257,8 @@ export function validerSaisie(s: Saisie): { ok: true; valeur: SaisieValide } | {
   if (nom.length > 160) return { ok: false, erreur: "Le nom est trop long." };
   const telephone = normaliserTelephone(String(s.telephone ?? ""));
   if (!telephone) return { ok: false, erreur: "Numéro marocain invalide : écrivez par exemple 06 12 34 56 78 ou +212 6 12 34 56 78." };
-  if (!posteValide(s.poste)) return { ok: false, erreur: "Choisissez le poste." };
+  // Format seulement : l'existence du poste est vérifiée côté serveur, contre la base.
+  if (typeof s.poste !== "string" || !/^[a-z0-9_]{1,60}$/.test(s.poste)) return { ok: false, erreur: "Choisissez le poste." };
   const note = Number(s.note_vocale);
   if (!Number.isInteger(note) || note < 0 || note > 5) return { ok: false, erreur: "La note vocale va de 0 à 5." };
   if (s.statut !== undefined && !statutValide(s.statut)) return { ok: false, erreur: "Statut invalide." };
