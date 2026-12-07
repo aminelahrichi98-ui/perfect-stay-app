@@ -284,6 +284,22 @@ function Ligne({
               <span className="num">{formaterTelephone(c.telephone)}</span>
               <span className="text-ink-3">Ajouté le {formatJour(jourDepuisInstant(c.date_ajout))}</span>
             </div>
+            {c.poste_actuel || c.experience_poste ? (
+              <dl className="mt-2 space-y-0.5 text-sm text-ink-2">
+                {c.poste_actuel ? (
+                  <div>
+                    <dt className="inline font-medium text-ink">Poste actuel : </dt>
+                    <dd className="inline">{c.poste_actuel}</dd>
+                  </div>
+                ) : null}
+                {c.experience_poste ? (
+                  <div>
+                    <dt className="inline font-medium text-ink">Expérience : </dt>
+                    <dd className="inline whitespace-pre-line">{c.experience_poste}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            ) : null}
             {c.notes ? <p className="mt-2 text-sm whitespace-pre-line text-ink-2 text-pretty">{c.notes}</p> : null}
           </div>
 
@@ -375,7 +391,7 @@ function FormulaireCandidat({ candidat, posteParDefaut, onEnregistre, onAnnuler 
     const v = (k: string) => String(f.get(k) ?? "");
     setErreur("");
     demarrer(async () => {
-      const message = await essayer(() => enregistrerCandidat({ id: candidat?.id, nom: v("nom"), telephone: v("telephone"), poste: v("poste"), note_vocale: note, experience, notes: v("notes") }));
+      const message = await essayer(() => enregistrerCandidat({ id: candidat?.id, nom: v("nom"), telephone: v("telephone"), poste: v("poste"), note_vocale: note, experience, poste_actuel: v("poste_actuel"), experience_poste: v("experience_poste"), notes: v("notes") }));
       if (message) setErreur(message);
       else onEnregistre(v("poste"), !candidat);
     });
@@ -437,6 +453,13 @@ function FormulaireCandidat({ candidat, posteParDefaut, onEnregistre, onAnnuler 
         <input type="checkbox" checked={experience} onChange={(e) => setExperience(e.target.checked)} className="h-5 w-5 rounded accent-[var(--color-wine-600)]" />
         <span className="text-[0.95rem]">A de l&apos;expérience pour ce poste</span>
       </label>
+
+      <Field label="Poste actuel" htmlFor="cand-actuel">
+        <Input id="cand-actuel" name="poste_actuel" defaultValue={candidat?.poste_actuel} maxLength={200} autoComplete="off" placeholder="Ex. serveuse, étudiant, téléconseillère chez…" />
+      </Field>
+      <Field label="Expérience liée au poste" htmlFor="cand-exp">
+        <Textarea id="cand-exp" name="experience_poste" defaultValue={candidat?.experience_poste} rows={2} maxLength={1000} className="min-h-16" placeholder="Ex. 2 ans de télévente, 6 mois de prise de RDV…" />
+      </Field>
 
       <Field label="Notes" htmlFor="cand-notes" hint="Disponibilité, salaire demandé, ressenti…">
         <Textarea id="cand-notes" name="notes" defaultValue={candidat?.notes} rows={3} maxLength={4000} />

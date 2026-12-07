@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { basculerEtape, CHECKLISTS, compter, comparerCandidats, etapesDuPoste, filtrer, formaterTelephone, lienWhatsapp, lireCandidat, normaliserTelephone, POSTES, progression, STATUTS, trier, validerSaisie, type Candidat } from "./recrutement.ts";
 
-const cand = (id: string, plus: Partial<Candidat> = {}): Candidat => ({ id, nom: id, telephone: "0612345678", poste: "setter", note_vocale: 0, experience: false, statut: "nouveau", notes: "", onboarding: [], date_ajout: "2026-12-01T10:00:00Z", ...plus });
+const cand = (id: string, plus: Partial<Candidat> = {}): Candidat => ({ id, nom: id, telephone: "0612345678", poste: "setter", note_vocale: 0, experience: false, poste_actuel: "", experience_poste: "", statut: "nouveau", notes: "", onboarding: [], date_ajout: "2026-12-01T10:00:00Z", ...plus });
 
 test("numéros marocains : toutes les écritures courantes donnent 06XXXXXXXX", () => {
   for (const brut of ["0612345678", "06 12 34 56 78", "06.12.34.56.78", "06-12-34-56-78", "+212612345678", "+212 6 12 34 56 78", "+212 (0)6 12 34 56 78", "00212612345678", "212612345678", "612345678", "  0612345678  "]) {
@@ -85,9 +85,9 @@ test("listes : postes, statuts et modèles cohérents", () => {
 });
 
 test("saisie : valeurs propres, erreurs en français", () => {
-  const ok = validerSaisie({ nom: "  Samira B.  ", telephone: "+212 6 12 34 56 78", poste: "setter", note_vocale: 4, experience: true, notes: " dispo lundi " });
-  assert.deepEqual(ok, { ok: true, valeur: { nom: "Samira B.", telephone: "0612345678", poste: "setter", note_vocale: 4, experience: true, notes: "dispo lundi" } });
-  const base = { nom: "A", telephone: "0612345678", poste: "setter", note_vocale: 0, experience: false, notes: "" };
+  const ok = validerSaisie({ nom: "  Samira B.  ", telephone: "+212 6 12 34 56 78", poste: "setter", note_vocale: 4, experience: true, poste_actuel: " Télévendeuse ", experience_poste: " 2 ans chez Marjane ", notes: " dispo lundi " });
+  assert.deepEqual(ok, { ok: true, valeur: { nom: "Samira B.", telephone: "0612345678", poste: "setter", note_vocale: 4, experience: true, poste_actuel: "Télévendeuse", experience_poste: "2 ans chez Marjane", notes: "dispo lundi" } });
+  const base = { nom: "A", telephone: "0612345678", poste: "setter", note_vocale: 0, experience: false, poste_actuel: "", experience_poste: "", notes: "" };
   assert.match((validerSaisie({ ...base, nom: " " }) as { erreur: string }).erreur, /nom/);
   assert.match((validerSaisie({ ...base, telephone: "123" }) as { erreur: string }).erreur, /Numéro marocain invalide/);
   assert.match((validerSaisie({ ...base, poste: "pirate" }) as { erreur: string }).erreur, /poste/);
@@ -95,11 +95,16 @@ test("saisie : valeurs propres, erreurs en français", () => {
   assert.match((validerSaisie({ ...base, note_vocale: 2.5 }) as { erreur: string }).erreur, /0 à 5/);
   assert.match((validerSaisie({ ...base, statut: "licencié" }) as { erreur: string }).erreur, /Statut/);
   assert.equal(validerSaisie({ ...base, statut: "entretien" }).ok, true);
+  // Champs facultatifs : absents = vides, et bornés en longueur
+  const sans = validerSaisie({ nom: "A", telephone: "0612345678", poste: "setter", note_vocale: 0, experience: false, notes: "" } as never);
+  assert.deepEqual(sans.ok && [sans.valeur.poste_actuel, sans.valeur.experience_poste], ["", ""]);
+  const long = validerSaisie({ ...base, poste_actuel: "x".repeat(500), experience_poste: "y".repeat(3000) });
+  assert.deepEqual(long.ok && [long.valeur.poste_actuel.length, long.valeur.experience_poste.length], [200, 1000]);
 });
 
 test("lecture d'une ligne de la base : valeurs de secours sûres", () => {
-  const c = lireCandidat({ id: "x", nom: "N", telephone: "0612345678", poste: "setter", note_vocale: 9, experience: 1, statut: "bizarre", notes: null, onboarding: ["a", 3, null, "b"], date_ajout: "2026-12-01T10:00:00Z" });
-  assert.deepEqual([c.note_vocale, c.experience, c.statut, c.notes, c.onboarding], [5, true, "nouveau", "", ["a", "b"]]);
+  const c = lireCandidat({ id: "x", nom: "N", telephone: "0612345678", poste: "setter", note_vocale: 9, experience: 1, poste_actuel: null, statut: "bizarre", notes: null, onboarding: ["a", 3, null, "b"], date_ajout: "2026-12-01T10:00:00Z" });
+  assert.deepEqual([c.note_vocale, c.experience, c.statut, c.notes, c.onboarding, c.poste_actuel, c.experience_poste], [5, true, "nouveau", "", ["a", "b"], "", ""]);
   assert.deepEqual(lireCandidat({ id: "y", onboarding: "pas un tableau" }).onboarding, []);
   assert.ok(comparerCandidats(cand("a"), cand("b")) < 0);
 });

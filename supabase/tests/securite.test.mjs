@@ -16,7 +16,7 @@ await db.exec(`
   grant usage on schema public to authenticated;
   grant usage on schema auth to authenticated;
 `);
-const FICHIERS = ["0001_fondations.sql", "0002_logements.sql", "0003_calendrier.sql", "0005_comptabilite.sql", "0007_operations.sql", "0008_taches.sql", "0009_crm_marketing.sql", "0010_strategie_rh.sql", "0011_versements_sejour.sql", "0012_menage_encaisse_par.sql", "0013_estimateur.sql", "0014_creative_intelligence.sql", "0015_estimateur_v2.sql", "0016_estimateur_pdf.sql", "0017_recrutement.sql"];
+const FICHIERS = ["0001_fondations.sql", "0002_logements.sql", "0003_calendrier.sql", "0005_comptabilite.sql", "0007_operations.sql", "0008_taches.sql", "0009_crm_marketing.sql", "0010_strategie_rh.sql", "0011_versements_sejour.sql", "0012_menage_encaisse_par.sql", "0013_estimateur.sql", "0014_creative_intelligence.sql", "0015_estimateur_v2.sql", "0016_estimateur_pdf.sql", "0017_recrutement.sql", "0018_recrutement_poste_actuel.sql"];
 for (let passe = 0; passe < 2; passe++) {
   for (const f of FICHIERS) await db.exec(readFileSync(R + f, "utf8")); // la 2e passe vérifie que les scripts sont relançables
   if (passe === 0) await db.exec(`grant select, insert, update, delete on all tables in schema public to authenticated;`);
@@ -689,6 +689,10 @@ await db.query(`insert into public.permissions values ($1,'recrutement',true,tru
 const cand = (await comme("recruteur", `insert into public.candidats (nom, telephone, poste) values ('Samira B.','0612345678','setter') returning id, statut, note_vocale, experience, notes, onboarding, date_ajout`)).rows[0];
 assert.deepEqual([cand.statut, cand.note_vocale, cand.experience, cand.notes, cand.onboarding], ["nouveau", 0, false, "", []]);
 assert.ok(cand.date_ajout, "date d'ajout automatique");
+const champs = (await comme("recruteur", `select poste_actuel, experience_poste from public.candidats where id=$1`, [cand.id])).rows[0];
+assert.deepEqual([champs.poste_actuel, champs.experience_poste], ["", ""]);
+await comme("recruteur", `update public.candidats set poste_actuel='Télévendeuse', experience_poste='2 ans chez Marjane' where id=$1`, [cand.id]);
+assert.deepEqual(Object.values((await comme("recruteur", `select poste_actuel, experience_poste from public.candidats where id=$1`, [cand.id])).rows[0]), ["Télévendeuse", "2 ans chez Marjane"]);
 await echoue("recruteur", `insert into public.candidats (nom, telephone, poste) values ('  ','0612345678','setter')`, [], "nom vide");
 for (const tel of ["123", "+212612345678", "0812345678", "06123456789", ""]) await echoue("recruteur", `insert into public.candidats (nom, telephone, poste) values ('X',$1,'setter')`, [tel], `téléphone ${tel}`);
 await echoue("recruteur", `insert into public.candidats (nom, telephone, poste, note_vocale) values ('X','0612345678','setter',6)`, [], "note 6");

@@ -9,14 +9,14 @@ export const metadata = { title: "Recrutement" };
 export default async function PageRecrutement() {
   const u = await exigerAcces("recrutement");
   const supabase = await createClient();
-  const { data, error } = await supabase.from("candidats").select("id, nom, telephone, poste, note_vocale, experience, statut, notes, onboarding, date_ajout");
+  const { data, error } = await supabase.from("candidats").select("id, nom, telephone, poste, note_vocale, experience, poste_actuel, experience_poste, statut, notes, onboarding, date_ajout");
 
   if (error) {
     return (
       <>
         <PageHeader titre="Recrutement" description="Les candidats, leurs notes vocales et l'onboarding des recrutés." />
         <Notice ton="danger">
-          La liste des candidats n&apos;a pas pu être chargée. Si vous venez d&apos;installer ce module, la table n&apos;existe peut-être pas encore : exécutez une fois le fichier supabase/migrations/0017_recrutement.sql dans le SQL Editor de Supabase, puis rechargez la page.
+          La liste des candidats n&apos;a pas pu être chargée. Si vous venez d&apos;installer ce module, la base n&apos;est peut-être pas à jour : exécutez une fois, dans l&apos;ordre, les fichiers supabase/migrations/0017_recrutement.sql puis 0018_recrutement_poste_actuel.sql dans le SQL Editor de Supabase, puis rechargez la page.
         </Notice>
       </>
     );
