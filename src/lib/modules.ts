@@ -16,6 +16,7 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
+  UserSearch,
   Users,
   Wallet,
   Wrench,
@@ -38,6 +39,7 @@ export type ModuleKey =
   | "checklists"
   | "comptabilite"
   | "rh"
+  | "recrutement"
   | "parametres"
   | "documents_sensibles";
 
@@ -72,6 +74,7 @@ export const MODULES: ModuleDef[] = [
   { key: "checklists", label: "Check-lists", href: "/operations/check-lists", icon: ClipboardCheck, phase: 5, description: "Check-lists à cocher sur téléphone", groupe: "operations" },
   { key: "comptabilite", label: "Comptabilité", href: "/comptabilite", icon: Wallet, phase: 4, description: "Versements, commissions, rapports" },
   { key: "rh", label: "RH", href: "/rh", icon: Briefcase, phase: 8, description: "Équipe et recrutements" },
+  { key: "recrutement", label: "Recrutement", href: "/recrutement", icon: UserSearch, phase: 8, description: "Candidats, notes vocales et onboarding des recrutés" },
   { key: "parametres", label: "Paramètres", href: "/parametres", icon: Settings, phase: 1, description: "Utilisateurs, droits, informations de l'entreprise" },
   { key: "documents_sensibles", label: "Fiches de police", href: "/logements", icon: ShieldCheck, phase: 2, description: "Pièces d'identité des voyageurs (données personnelles)", masque: true },
 ];
