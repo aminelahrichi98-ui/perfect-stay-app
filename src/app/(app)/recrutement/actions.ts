@@ -14,7 +14,7 @@ export type CandidatSaisi = Saisie & { id?: string };
 export async function enregistrerCandidat(c: CandidatSaisi): Promise<Etat> {
   if (!(await gestionnaire("recrutement"))) return { erreur: NON_AUTORISE };
   if (c.id !== undefined && !UUID.test(c.id)) return { erreur: "Candidat invalide." };
-  const v = validerSaisie({ nom: c.nom, telephone: c.telephone, poste: c.poste, note_vocale: c.note_vocale, experience: c.experience, notes: c.notes });
+  const v = validerSaisie({ nom: c.nom, telephone: c.telephone, poste: c.poste, note_vocale: c.note_vocale, experience: c.experience, poste_actuel: c.poste_actuel, experience_poste: c.experience_poste, notes: c.notes });
   if (!v.ok) return { erreur: v.erreur };
   const supabase = await createClient();
   if (c.id) {

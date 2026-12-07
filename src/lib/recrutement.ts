@@ -68,6 +68,8 @@ export type Candidat = {
   poste: string;
   note_vocale: number; // 0 à 5
   experience: boolean;
+  poste_actuel: string; // ex. « serveuse », « étudiant » (facultatif)
+  experience_poste: string; // ex. « 2 ans de télévente chez… » (facultatif)
   statut: Statut;
   notes: string;
   onboarding: string[]; // identifiants des étapes cochées
@@ -84,6 +86,8 @@ export function lireCandidat(l: Record<string, unknown>): Candidat {
     poste: String(l.poste ?? ""),
     note_vocale: Number.isInteger(note) ? Math.min(5, Math.max(0, note)) : 0,
     experience: Boolean(l.experience),
+    poste_actuel: String(l.poste_actuel ?? ""),
+    experience_poste: String(l.experience_poste ?? ""),
     statut: statutValide(l.statut) ? l.statut : STATUT_PAR_DEFAUT,
     notes: String(l.notes ?? ""),
     onboarding: Array.isArray(l.onboarding) ? l.onboarding.filter((x): x is string => typeof x === "string") : [],
@@ -179,8 +183,8 @@ export function basculerEtape(onboarding: string[], poste: string, etapeId: stri
 
 /* ------------------------------ Saisie ------------------------------ */
 
-export type Saisie = { nom: string; telephone: string; poste: string; note_vocale: number; experience: boolean; notes: string; statut?: string };
-export type SaisieValide = { nom: string; telephone: string; poste: string; note_vocale: number; experience: boolean; notes: string; statut?: Statut };
+export type Saisie = { nom: string; telephone: string; poste: string; note_vocale: number; experience: boolean; poste_actuel: string; experience_poste: string; notes: string; statut?: string };
+export type SaisieValide = { nom: string; telephone: string; poste: string; note_vocale: number; experience: boolean; poste_actuel: string; experience_poste: string; notes: string; statut?: Statut };
 
 /** Contrôle de la saisie (côté serveur) : renvoie les valeurs propres ou un message d'erreur en français. */
 export function validerSaisie(s: Saisie): { ok: true; valeur: SaisieValide } | { ok: false; erreur: string } {
@@ -193,5 +197,5 @@ export function validerSaisie(s: Saisie): { ok: true; valeur: SaisieValide } | {
   const note = Number(s.note_vocale);
   if (!Number.isInteger(note) || note < 0 || note > 5) return { ok: false, erreur: "La note vocale va de 0 à 5." };
   if (s.statut !== undefined && !statutValide(s.statut)) return { ok: false, erreur: "Statut invalide." };
-  return { ok: true, valeur: { nom, telephone, poste: s.poste, note_vocale: note, experience: Boolean(s.experience), notes: String(s.notes ?? "").trim().slice(0, 4000), ...(s.statut !== undefined ? { statut: s.statut } : {}) } };
+  return { ok: true, valeur: { nom, telephone, poste: s.poste, note_vocale: note, experience: Boolean(s.experience), poste_actuel: String(s.poste_actuel ?? "").trim().slice(0, 200), experience_poste: String(s.experience_poste ?? "").trim().slice(0, 1000), notes: String(s.notes ?? "").trim().slice(0, 4000), ...(s.statut !== undefined ? { statut: s.statut } : {}) } };
 }
