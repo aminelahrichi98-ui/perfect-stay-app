@@ -215,3 +215,73 @@ dialog.feuille-centree[open]::backdrop {
   background-image: repeating-linear-gradient(135deg, transparent 0 5px, oklch(0.84 0.015 340) 5px 6px);
   background-color: var(--color-sunken);
 }
+
+/* ============================================================================
+   ESSAI DE MARQUE : deux directions à comparer dans l'application (?marque=cedre ou ?marque=atlas).
+   Sans attribut data-marque, rien ne change : l'identité actuelle reste la référence.
+   Le sélecteur flottant apparaît seulement une fois une marque choisie par l'adresse.
+   ============================================================================ */
+.logo-cedre, .logo-atlas { display: none; }
+html[data-marque="cedre"] .logo-actuel, html[data-marque="atlas"] .logo-actuel { display: none; }
+html[data-marque="cedre"] .logo-cedre { display: inline-flex; }
+html[data-marque="atlas"] .logo-atlas { display: inline-flex; }
+
+html[data-marque="cedre"] {
+  --font-display: var(--font-cedre-titre), ui-serif, Georgia, serif;
+  --font-sans: var(--font-cedre-corps), ui-sans-serif, system-ui, sans-serif;
+  --color-aub-950: oklch(0.2 0.04 170);
+  --color-aub-900: oklch(0.26 0.048 170);
+  --color-aub-800: oklch(0.31 0.05 170);
+  --color-aub-700: oklch(0.39 0.055 168);
+  --color-aub-300: oklch(0.8 0.035 150);
+  --color-aub-200: oklch(0.88 0.025 140);
+  --color-wine-800: oklch(0.36 0.07 75);
+  --color-wine-700: oklch(0.42 0.08 75);
+  --color-wine-600: oklch(0.48 0.09 75);
+  --color-wine-500: oklch(0.58 0.1 80);
+  --color-wine-100: oklch(0.93 0.04 90);
+  --color-wine-50: oklch(0.97 0.02 90);
+  --color-canvas: oklch(0.955 0.014 95);
+  --color-surface: oklch(0.985 0.008 95);
+  --color-sunken: oklch(0.925 0.018 95);
+  --color-line: oklch(0.88 0.02 100);
+  --color-line-strong: oklch(0.8 0.025 100);
+  --color-ink: oklch(0.25 0.035 170);
+  --color-ink-2: oklch(0.42 0.035 165);
+  --color-ink-3: oklch(0.5 0.03 165);
+  --shadow-card: 0 1px 0 oklch(0.2 0.05 170 / 0.04), 0 1px 2px oklch(0.2 0.05 170 / 0.06);
+  --shadow-pop: 0 12px 32px -8px oklch(0.2 0.05 170 / 0.28), 0 2px 6px oklch(0.2 0.05 170 / 0.1);
+}
+
+html[data-marque="atlas"] {
+  --font-display: var(--font-atlas-titre), ui-serif, Georgia, serif;
+  --font-sans: var(--font-atlas-corps), ui-sans-serif, system-ui, sans-serif;
+  --color-aub-950: oklch(0.17 0.05 262);
+  --color-aub-900: oklch(0.22 0.06 262);
+  --color-aub-800: oklch(0.26 0.065 262);
+  --color-aub-700: oklch(0.34 0.07 260);
+  --color-aub-300: oklch(0.78 0.04 255);
+  --color-aub-200: oklch(0.88 0.025 250);
+  --color-wine-800: oklch(0.36 0.09 48);
+  --color-wine-700: oklch(0.43 0.105 48);
+  --color-wine-600: oklch(0.5 0.12 50);
+  --color-wine-500: oklch(0.6 0.13 52);
+  --color-wine-100: oklch(0.94 0.035 60);
+  --color-wine-50: oklch(0.97 0.018 60);
+  --color-canvas: oklch(0.955 0.012 90);
+  --color-surface: oklch(0.985 0.006 90);
+  --color-sunken: oklch(0.93 0.016 90);
+  --color-line: oklch(0.88 0.018 92);
+  --color-line-strong: oklch(0.8 0.025 92);
+  --color-ink: oklch(0.25 0.05 260);
+  --color-ink-2: oklch(0.42 0.045 258);
+  --color-ink-3: oklch(0.5 0.04 258);
+  --shadow-card: 0 1px 0 oklch(0.2 0.05 260 / 0.04), 0 1px 2px oklch(0.2 0.05 260 / 0.06);
+  --shadow-pop: 0 12px 32px -8px oklch(0.2 0.05 260 / 0.28), 0 2px 6px oklch(0.2 0.05 260 / 0.1);
+}
+
+/* Libre Caslon Display n'existe qu'en graisse normale : on évite le faux gras */
+html[data-marque="atlas"] .font-display,
+html[data-marque="atlas"] :is(h1, h2, h3) {
+  font-weight: 400;
+}

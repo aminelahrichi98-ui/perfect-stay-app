@@ -215,3 +215,208 @@ html[data-theme="clair"] .seulement-sombre,
 html[data-theme="sombre"] .seulement-clair {
   display: none;
 }
+
+/* ============================================================================
+   ESSAI DE MARQUE : deux directions à comparer sur le site (voir ?marque=cedre ou ?marque=atlas).
+   Sans attribut data-marque, rien ne change : l'identité actuelle reste la référence.
+   Le sélecteur flottant apparaît seulement une fois une marque choisie par l'adresse.
+   ============================================================================ */
+.logo-cedre, .logo-atlas { display: none; }
+html[data-marque="cedre"] .logo-actuel, html[data-marque="atlas"] .logo-actuel { display: none; }
+html[data-marque="cedre"] .logo-cedre { display: inline-flex; }
+html[data-marque="atlas"] .logo-atlas { display: inline-flex; }
+
+/* ---- cedre ---- */
+html[data-marque="cedre"] { --font-display: var(--font-cedre-titre), ui-serif, Georgia, serif; --font-sans: var(--font-cedre-corps), ui-sans-serif, system-ui, sans-serif; }
+html[data-marque="cedre"] .titre { font-weight: 500; }
+html[data-theme="clair"][data-marque="cedre"] {
+  --color-charbon: #F3EFE4;
+  --color-graphite: #EAE6D8;
+  --color-graphite-2: #DFDACB;
+  --color-filet: #CCC6B3;
+  --color-papier: #10261E;
+  --color-papier-2: #1B3A2F;
+  --color-beige: #5D6552;
+  --color-or: #7C5A20;
+  --color-or-clair: #5E4316;
+  --color-or-fonce: #C9A861;
+  --color-bouton: #14352B;
+  --color-bouton-clair: #1F4A3C;
+  --color-sur-accent: #F3EFE4;
+  --color-gris: #6B6F66;
+  --color-gris-fonce: #C9C5B0;
+  --color-encre: #10261E;
+  --color-white: #10261E;
+  --color-eclat: #1B3A2F;
+  --color-ok: #3F7A57;
+  --color-alerte: #A8552B;
+}
+html[data-theme="sombre"][data-marque="cedre"] {
+  --color-charbon: #0E221B;
+  --color-graphite: #14352B;
+  --color-graphite-2: #1A4033;
+  --color-filet: #2B5446;
+  --color-papier: #F3EFE4;
+  --color-papier-2: #E8E3D3;
+  --color-beige: #CFD6C6;
+  --color-or: #C9A861;
+  --color-or-clair: #DCC07E;
+  --color-or-fonce: #9A7A3A;
+  --color-bouton: #C9A861;
+  --color-bouton-clair: #DCC07E;
+  --color-sur-accent: #10261E;
+  --color-gris: #9FB0A4;
+  --color-gris-fonce: #5E7A6C;
+  --color-encre: #0E221B;
+  --color-white: #ffffff;
+  --color-eclat: #ffffff;
+  --color-ok: #8CBF9F;
+  --color-alerte: #D79A6E;
+}
+html[data-theme="clair"][data-marque="cedre"] .zone-contraste {
+  --color-papier: #14352B;
+  --color-papier-2: #1A4033;
+  --color-charbon: #F3EFE4;
+  --color-or: #C9A861;
+  --color-or-clair: #DCC07E;
+  --color-or-fonce: #C9A861;
+  --color-gris-fonce: #B7C0B3;
+  --color-eclat: #1E4A3B;
+  --color-white: #F3EFE4;
+  --color-bouton: #C9A861;
+  --color-bouton-clair: #DCC07E;
+  --color-sur-accent: #10261E;
+}
+html[data-theme="sombre"][data-marque="cedre"] .zone-contraste {
+  --color-papier: #F3EFE4;
+  --color-papier-2: #E8E3D3;
+  --color-charbon: #10261E;
+  --color-or: #7C5A20;
+  --color-or-clair: #C9A861;
+  --color-or-fonce: #7C5A20;
+  --color-gris-fonce: #4F5A50;
+  --color-eclat: #ffffff;
+  --color-white: #10261E;
+}
+html[data-theme][data-marque="cedre"] .zone-sombre {
+  --color-charbon: #0E221B;
+  --color-graphite: #14352B;
+  --color-graphite-2: #1A4033;
+  --color-filet: #2B5446;
+  --color-papier: #F3EFE4;
+  --color-papier-2: #E8E3D3;
+  --color-beige: #CFD6C6;
+  --color-or: #C9A861;
+  --color-or-clair: #DCC07E;
+  --color-or-fonce: #9A7A3A;
+  --color-bouton: #C9A861;
+  --color-bouton-clair: #DCC07E;
+  --color-sur-accent: #10261E;
+  --color-gris: #9FB0A4;
+  --color-gris-fonce: #5E7A6C;
+  --color-encre: #0E221B;
+  --color-white: #ffffff;
+  --color-eclat: #ffffff;
+  --color-ok: #8CBF9F;
+  --color-alerte: #D79A6E;
+}
+
+/* ---- atlas ---- */
+html[data-marque="atlas"] { --font-display: var(--font-atlas-titre), ui-serif, Georgia, serif; --font-sans: var(--font-atlas-corps), ui-sans-serif, system-ui, sans-serif; }
+html[data-marque="atlas"] .titre { font-weight: 400; }
+html[data-theme="clair"][data-marque="atlas"] {
+  --color-charbon: #F1ECE0;
+  --color-graphite: #E7E1D2;
+  --color-graphite-2: #DCD5C3;
+  --color-filet: #C9C2AE;
+  --color-papier: #12203A;
+  --color-papier-2: #1E2F4F;
+  --color-beige: #5C6578;
+  --color-or: #9A4F25;
+  --color-or-clair: #7C3E1B;
+  --color-or-fonce: #E2A06F;
+  --color-bouton: #12203A;
+  --color-bouton-clair: #22365A;
+  --color-sur-accent: #F1ECE0;
+  --color-gris: #667086;
+  --color-gris-fonce: #C3C7CF;
+  --color-encre: #12203A;
+  --color-white: #12203A;
+  --color-eclat: #22365A;
+  --color-ok: #3F7A66;
+  --color-alerte: #A8552B;
+}
+html[data-theme="sombre"][data-marque="atlas"] {
+  --color-charbon: #0B1426;
+  --color-graphite: #12203A;
+  --color-graphite-2: #1A2C4D;
+  --color-filet: #2A3F66;
+  --color-papier: #F1ECE0;
+  --color-papier-2: #E6E0D0;
+  --color-beige: #C9D1DF;
+  --color-or: #E2A06F;
+  --color-or-clair: #EDB88F;
+  --color-or-fonce: #B87A4C;
+  --color-bouton: #E2A06F;
+  --color-bouton-clair: #EDB88F;
+  --color-sur-accent: #0B1426;
+  --color-gris: #98A4BC;
+  --color-gris-fonce: #5B6C8F;
+  --color-encre: #0B1426;
+  --color-white: #ffffff;
+  --color-eclat: #ffffff;
+  --color-ok: #8CBFAA;
+  --color-alerte: #D79A6E;
+}
+html[data-theme="clair"][data-marque="atlas"] .zone-contraste {
+  --color-papier: #12203A;
+  --color-papier-2: #1A2C4D;
+  --color-charbon: #F1ECE0;
+  --color-or: #E2A06F;
+  --color-or-clair: #EDB88F;
+  --color-or-fonce: #E2A06F;
+  --color-gris-fonce: #AEB8CC;
+  --color-eclat: #22365A;
+  --color-white: #F1ECE0;
+  --color-bouton: #E2A06F;
+  --color-bouton-clair: #EDB88F;
+  --color-sur-accent: #0B1426;
+}
+html[data-theme="sombre"][data-marque="atlas"] .zone-contraste {
+  --color-papier: #F1ECE0;
+  --color-papier-2: #E6E0D0;
+  --color-charbon: #12203A;
+  --color-or: #9A4F25;
+  --color-or-clair: #E2A06F;
+  --color-or-fonce: #9A4F25;
+  --color-gris-fonce: #4F5870;
+  --color-eclat: #ffffff;
+  --color-white: #12203A;
+}
+html[data-theme][data-marque="atlas"] .zone-sombre {
+  --color-charbon: #0B1426;
+  --color-graphite: #12203A;
+  --color-graphite-2: #1A2C4D;
+  --color-filet: #2A3F66;
+  --color-papier: #F1ECE0;
+  --color-papier-2: #E6E0D0;
+  --color-beige: #C9D1DF;
+  --color-or: #E2A06F;
+  --color-or-clair: #EDB88F;
+  --color-or-fonce: #B87A4C;
+  --color-bouton: #E2A06F;
+  --color-bouton-clair: #EDB88F;
+  --color-sur-accent: #0B1426;
+  --color-gris: #98A4BC;
+  --color-gris-fonce: #5B6C8F;
+  --color-encre: #0B1426;
+  --color-white: #ffffff;
+  --color-eclat: #ffffff;
+  --color-ok: #8CBFAA;
+  --color-alerte: #D79A6E;
+}
+
+/* Libre Caslon Display n'existe qu'en graisse normale : on évite le faux gras */
+html[data-marque="atlas"] :is(h1, h2, h3) {
+  font-weight: 400;
+}
