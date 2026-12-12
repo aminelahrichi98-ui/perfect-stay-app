@@ -8,8 +8,10 @@ import { sommeMad } from "@/lib/operations";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { DepensesPub } from "./depenses-pub";
+import { RapportMatin } from "./rapport-matin";
 
 export const metadata = { title: "Marketing" };
+export const maxDuration = 60;
 
 export default async function PageMarketing({ searchParams }: { searchParams: Promise<{ mois?: string }> }) {
   const u = await exigerAcces("marketing");
@@ -45,6 +47,7 @@ export default async function PageMarketing({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-5">
+      <RapportMatin modifiable={peutModifier(u, "marketing")} />
       <NavMois mois={mois} moisCourant={courant} lien={(m) => `/marketing?mois=${m}`} />
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {cartes.map((c, i) => (
