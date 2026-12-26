@@ -367,7 +367,34 @@ export const FAQ: Question[] = [
   },
 ];
 
+/*
+  Logements réellement gérés par Perfect Stay, avec photos fournies par l'équipe.
+  Chaque ajout doit avoir l'accord écrit du propriétaire pour l'usage des photos et du chiffre.
+  `loyerMoyen` : loyer moyen en MAD par mois, tel que communiqué par Perfect Stay (à confirmer avant diffusion).
+*/
+export type LogementGere = {
+  nom: string;
+  quartier: string;
+  ville: string;
+  loyerMoyen: number;
+  photos: { src: string; alt: string; legende: string }[];
+};
+export const LOGEMENTS_GERES: LogementGere[] = [
+  {
+    nom: "Shemsi 1 BR",
+    quartier: "Bourgogne",
+    ville: "Casablanca",
+    loyerMoyen: 11500,
+    photos: [
+      { src: "/media/logements/shemsi-salon.webp", alt: "Salon lumineux du Shemsi 1 BR, canapé d'angle beige, baie vitrée sur le quartier et chambre en perspective", legende: "Salon" },
+      { src: "/media/logements/shemsi-cuisine.webp", alt: "Cuisine équipée du Shemsi 1 BR, façades anthracite, plan de travail en marbre et comptoir repas", legende: "Cuisine équipée" },
+      { src: "/media/logements/shemsi-chambre.webp", alt: "Chambre du Shemsi 1 BR avec lit fait en linge blanc et plateau de petit-déjeuner", legende: "Chambre" },
+      { src: "/media/logements/shemsi-balcon.webp", alt: "Balcon du Shemsi 1 BR avec table en bois, plantes et vue sur le quartier de Bourgogne", legende: "Balcon" },
+    ],
+  },
+];
+
 export const PREUVES = {
   titre: "La preuve par les chiffres.",
-  texte: "Témoignages vérifiés, études de cas et exemples de rapports : cette section accueillera uniquement des éléments réels et validés.",
+  texte: "Des logements que nous gérons réellement, et bientôt des témoignages, des études de cas et des rapports. Uniquement des éléments réels et validés.",
 };
