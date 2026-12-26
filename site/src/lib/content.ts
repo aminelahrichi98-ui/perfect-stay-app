@@ -17,7 +17,7 @@ export const MARQUE = {
 /** Coordonnées publiques : à compléter avant la mise en ligne (laisser vide masque l'élément). */
 export const CONTACT = {
   whatsapp: "", // ex. « +212 6 00 00 00 00 »
-  email: "", // ex. « contact@perfectstay.ma »
+  email: "contact@perfectstay.ma",
   adresse: "Casablanca, Maroc",
 };
 
