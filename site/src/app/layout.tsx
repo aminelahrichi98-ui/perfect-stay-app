@@ -20,8 +20,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(URL_SITE),
   title: { default: "Perfect Stay · La location courte durée, version investisseur", template: "%s · Perfect Stay" },
   description:
-    "Gestion locative courte durée à Casablanca : stratégie, opérations, contrôle qualité et reporting propriétaire. Estimez le potentiel de votre appartement.",
-  keywords: ["gestion locative Casablanca", "conciergerie Airbnb Casablanca", "location courte durée Maroc", "gestion appartement investisseur"],
+    "Gestion locative courte durée à Casablanca : stratégie, opérations, contrôle qualité et reporting propriétaire. Estimez le potentiel de votre bien.",
+  keywords: ["gestion locative Casablanca", "conciergerie Airbnb Casablanca", "location courte durée Maroc", "gestion de biens investisseur"],
   openGraph: {
     type: "website",
     locale: "fr_MA",

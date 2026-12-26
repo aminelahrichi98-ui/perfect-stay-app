@@ -82,7 +82,7 @@ export function SectionAppartement() {
           </Revele>
           <Revele className="md:col-span-5" delai={150}>
             <p className="text-[1rem] leading-relaxed text-papier/65">
-              Explorez l&apos;appartement : chaque point lumineux correspond à un service que nous prenons en charge. Faites pivoter la maquette, puis touchez un point.
+              Explorez le bien : chaque point lumineux correspond à un service que nous prenons en charge. Faites pivoter la maquette, puis touchez un point.
             </p>
           </Revele>
         </div>

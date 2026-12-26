@@ -13,7 +13,7 @@ export function Methode() {
               De l&apos;évaluation au reporting, une exploitation en huit étapes.
             </h2>
             <p className="mt-5 max-w-md text-[1rem] leading-relaxed text-gris-fonce">
-              Un processus standardisé, appliqué à chaque appartement : c&apos;est ce qui rend la qualité reproductible.
+              Un processus standardisé, appliqué à chaque bien : c&apos;est ce qui rend la qualité reproductible.
             </p>
           </Revele>
           <ol className="grid gap-px overflow-hidden rounded-[1.75rem] border border-charbon/10 bg-charbon/10 sm:grid-cols-2 md:col-span-7">

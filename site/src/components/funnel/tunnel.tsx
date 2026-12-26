@@ -418,7 +418,7 @@ export function Tunnel() {
                 </h2>
                 <p className="mx-auto mt-4 max-w-md text-[1rem] leading-relaxed text-papier/70">
                   Votre demande de Perfect Stay Revenue Audit pour votre {s.typeBien.toLowerCase() || "bien"} {s.quartier ? `à ${s.quartier}` : ""} est bien enregistrée.
-                  {s.rendezVous ? ` Un expert Perfect Stay vous appelle${s.creneau ? ` ${s.creneau.toLowerCase()}` : ""} pour fixer votre rendez-vous.` : " Notre équipe étudie votre appartement et revient vers vous avec votre audit."}
+                  {s.rendezVous ? ` Un expert Perfect Stay vous appelle${s.creneau ? ` ${s.creneau.toLowerCase()}` : ""} pour fixer votre rendez-vous.` : " Notre équipe étudie votre bien et revient vers vous avec votre audit."}
                 </p>
                 <p className="mx-auto mt-3 max-w-md text-[0.84rem] text-papier/45">Nous ne communiquons aucune projection chiffrée sans avoir étudié votre bien.</p>
                 <div className="mt-8 flex flex-col items-center gap-3">
