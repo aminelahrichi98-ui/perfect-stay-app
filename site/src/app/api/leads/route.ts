@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
 import { erreursParChamp, qualifier, schemaLead } from "@/lib/funnel";
+import { envoyerVersKommo, kommoConfigure } from "@/lib/kommo";
 
 /*
   Réception des demandes d'estimation.
   - Validation complète côté serveur (mêmes règles que le navigateur).
   - Anti-spam : champ piège, durée minimale de remplissage, limite de fréquence par adresse IP.
-  - Transmission : la demande est envoyée en JSON à LEAD_WEBHOOK_URL (l'application de gestion
-    Perfect Stay, route /api/prospects). Si cette adresse n'est pas configurée, la demande est
-    REFUSÉE avec un message clair : on n'affiche jamais un succès pour une demande non transmise.
+  - Transmission, vers une ou deux destinations :
+      • Kommo (KOMMO_BASE_URL + KOMMO_TOKEN) : contact + fiche + note, voir lib/kommo.ts ;
+      • l'application de gestion (LEAD_WEBHOOK_URL), en JSON.
+    Le visiteur voit un succès si AU MOINS une destination a reçu la demande. Si aucune n'est
+    configurée, ou si toutes échouent, la demande est REFUSÉE avec un message clair : on
+    n'affiche jamais un succès pour une demande non transmise.
 */
 
 const DUREE_MIN_MS = 4000;
@@ -53,20 +57,29 @@ export async function POST(request: Request) {
   };
 
   const webhook = process.env.LEAD_WEBHOOK_URL;
-  if (!webhook) {
-    console.error("[leads] LEAD_WEBHOOK_URL n'est pas configuré : demande refusée.");
+  if (!webhook && !kommoConfigure()) {
+    console.error("[leads] Aucune destination configurée (KOMMO_* ou LEAD_WEBHOOK_URL) : demande refusée.");
     return NextResponse.json({ ok: false, erreur: "Notre formulaire est momentanément indisponible. Merci de réessayer un peu plus tard." }, { status: 503 });
   }
 
-  try {
-    const r = await fetch(webhook, {
+  const envoiWebhook = async () => {
+    const r = await fetch(webhook as string, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(process.env.LEAD_WEBHOOK_SECRET ? { Authorization: `Bearer ${process.env.LEAD_WEBHOOK_SECRET}` } : {}) },
       body: JSON.stringify(charge),
       signal: AbortSignal.timeout(8000),
     });
     if (!r.ok) throw new Error(String(r.status));
-  } catch {
+  };
+
+  const taches: { nom: string; promesse: Promise<unknown> }[] = [];
+  if (kommoConfigure()) taches.push({ nom: "kommo", promesse: envoyerVersKommo(lead, qualification) });
+  if (webhook) taches.push({ nom: "webhook", promesse: envoiWebhook() });
+  const bilans = await Promise.allSettled(taches.map((t) => t.promesse));
+  bilans.forEach((b, i) => {
+    if (b.status === "rejected") console.error(`[leads] échec de transmission (${taches[i].nom}) :`, b.reason);
+  });
+  if (!bilans.some((b) => b.status === "fulfilled")) {
     return NextResponse.json({ ok: false, erreur: "Votre demande n'a pas pu être envoyée. Réessayez dans un instant." }, { status: 502 });
   }
   return NextResponse.json({ ok: true, mode: "transmis", niveau: qualification.niveau });

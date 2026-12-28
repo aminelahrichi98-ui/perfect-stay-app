@@ -49,3 +49,17 @@ test("qualification explicable", () => {
   const ailleurs = qualifier({ ...r, ville: { ville: "Rabat" } });
   assert.equal(ailleurs.niveau, "standard");
 });
+
+test("Kommo : la fiche porte un contact joignable et la note résume les réponses", async () => {
+  const { chargeKommo, noteDemande } = await import("./kommo.ts");
+  const lead = schemaLead.parse(leadValide);
+  const q = qualifier(lead);
+  const charge = chargeKommo(lead, q)[0];
+  assert.ok(charge.name.includes("Karim Bennani"));
+  const champs = charge._embedded.contacts[0].custom_fields_values.map((c) => c.field_code);
+  assert.deepEqual(champs, ["PHONE", "EMAIL"]);
+  assert.ok(charge._embedded.tags.some((t) => t.name === "Site web"));
+  const note = noteDemande(lead, q);
+  assert.match(note, /Casablanca, Maarif/);
+  assert.match(note, /Principal défi : La maintenance/);
+});
