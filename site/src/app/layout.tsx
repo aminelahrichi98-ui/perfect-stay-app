@@ -1,9 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Serif, Manrope } from "next/font/google";
+import { Cormorant_Garamond, Figtree, Instrument_Serif, Manrope } from "next/font/google";
 import "./globals.css";
 
 const titre = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-titre", display: "swap" });
 const corps = Manrope({ subsets: ["latin"], variable: "--font-corps", display: "swap" });
+
+/* Polices de l'identité Maison Cèdre (titres et texte) */
+const cedreTitre = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600"], style: ["normal", "italic"], variable: "--font-cedre-titre", display: "swap" });
+const cedreCorps = Figtree({ subsets: ["latin"], variable: "--font-cedre-corps", display: "swap" });
 
 /** Thème affiché par défaut : "clair" (fond blanc) ou "sombre" (fond anthracite). */
 const THEME_PAR_DEFAUT: "clair" | "sombre" = "clair";
@@ -16,8 +20,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(URL_SITE),
   title: { default: "Perfect Stay · La location courte durée, version investisseur", template: "%s · Perfect Stay" },
   description:
-    "Gestion locative courte durée à Casablanca : stratégie, opérations, contrôle qualité et reporting propriétaire. Estimez le potentiel de votre appartement.",
-  keywords: ["gestion locative Casablanca", "conciergerie Airbnb Casablanca", "location courte durée Maroc", "gestion appartement investisseur"],
+    "Gestion locative courte durée à Casablanca : stratégie, opérations, contrôle qualité et reporting propriétaire. Estimez le potentiel de votre bien.",
+  keywords: ["gestion locative Casablanca", "conciergerie Airbnb Casablanca", "location courte durée Maroc", "gestion de biens investisseur"],
   openGraph: {
     type: "website",
     locale: "fr_MA",
@@ -39,11 +43,13 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" data-theme={THEME_PAR_DEFAUT} suppressHydrationWarning className={`${titre.variable} ${corps.variable}`}>
+    <html lang="fr" data-marque="cedre" data-theme={THEME_PAR_DEFAUT} suppressHydrationWarning className={`${titre.variable} ${corps.variable} ${cedreTitre.variable} ${cedreCorps.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: CHOIX_THEME }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+      </body>
     </html>
   );
 }

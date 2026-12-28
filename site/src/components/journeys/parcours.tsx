@@ -79,7 +79,7 @@ export function Parcours() {
         <div className="border-b border-white/[0.07] pb-10">
           <Surtitre>Votre situation</Surtitre>
           <h2 id="titre-parcours" className="titre mt-4 text-[2.2rem] text-papier md:text-[3rem]">
-            Comment exploitez-vous votre appartement aujourd&apos;hui ?
+            Comment exploitez-vous votre bien aujourd&apos;hui ?
           </h2>
           <div className="mt-8">
             <ChoixProfil />

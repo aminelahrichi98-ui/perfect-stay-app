@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
+import { Bricolage_Grotesque, Cormorant_Garamond, Figtree, Instrument_Sans } from "next/font/google";
 import { EnregistrerSw } from "@/components/enregistrer-sw";
 import "./globals.css";
 
@@ -14,6 +14,10 @@ const corps = Instrument_Sans({
   variable: "--font-corps",
   display: "swap",
 });
+
+/* Polices de l'identité Maison Cèdre (titres et texte) */
+const cedreTitre = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-cedre-titre", display: "swap" });
+const cedreCorps = Figtree({ subsets: ["latin"], variable: "--font-cedre-corps", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Perfect Stay", template: "%s · Perfect Stay" },
@@ -33,7 +37,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className={`${titre.variable} ${corps.variable}`}>
+    <html lang="fr" data-marque="cedre" suppressHydrationWarning className={`${titre.variable} ${corps.variable} ${cedreTitre.variable} ${cedreCorps.variable}`}>
+      <head>
+      </head>
       <body>
         {children}
         <EnregistrerSw />

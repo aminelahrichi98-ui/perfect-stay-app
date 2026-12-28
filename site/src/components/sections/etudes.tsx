@@ -65,7 +65,7 @@ export function Etudes({ complet = false }: { complet?: boolean }) {
           <h2 id="titre-etudes" className="titre mt-5 text-[2.2rem] md:text-[3.2rem]">
             {PREUVES.titre}
           </h2>
-          <p className="mt-4 text-[1.02rem] leading-relaxed text-gris-fonce">Des appartements que nous gérons à Casablanca, avec leurs résultats. Chaque fiche précise s&apos;il s&apos;agit d&apos;un résultat observé, d&apos;une estimation ou d&apos;une projection.</p>
+          <p className="mt-4 text-[1.02rem] leading-relaxed text-gris-fonce">Des biens que nous gérons à Casablanca, avec leurs résultats. Chaque fiche précise s&apos;il s&apos;agit d&apos;un résultat observé, d&apos;une estimation ou d&apos;une projection.</p>
         </Revele>
         {cas.length ? (
           <ul className="mt-12 grid gap-5 lg:grid-cols-3">
@@ -80,7 +80,7 @@ export function Etudes({ complet = false }: { complet?: boolean }) {
         ) : (
           <Revele className="mt-12 rounded-[1.75rem] border border-dashed border-charbon/25 p-8 md:p-12">
             <p className="titre text-[1.7rem]">Nos premières études de cas sont en cours de préparation.</p>
-            <p className="mt-3 max-w-2xl text-[0.98rem] leading-relaxed text-gris-fonce">Nous ne publions que des chiffres réels, vérifiés et validés par les propriétaires concernés. En attendant, votre audit vous donne une analyse établie pour votre propre appartement.</p>
+            <p className="mt-3 max-w-2xl text-[0.98rem] leading-relaxed text-gris-fonce">Nous ne publions que des chiffres réels, vérifiés et validés par les propriétaires concernés. En attendant, votre audit vous donne une analyse établie pour votre propre bien.</p>
           </Revele>
         )}
       </div>

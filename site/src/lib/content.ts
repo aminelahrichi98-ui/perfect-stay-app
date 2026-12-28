@@ -9,7 +9,7 @@ export type Profil = "longue" | "courte" | "vacant";
 export const MARQUE = {
   nom: "Perfect Stay",
   signature: "Optimisez vos revenus. Nous nous occupons du reste.",
-  promesse: "Votre appartement a un potentiel de revenus. Nous savons comment l'exploiter.",
+  promesse: "Votre bien a un potentiel de revenus. Nous savons comment l'exploiter.",
   ville: "Casablanca",
   villesAVenir: ["Marrakech", "Rabat"],
 };
@@ -17,12 +17,12 @@ export const MARQUE = {
 /** Coordonnées publiques : à compléter avant la mise en ligne (laisser vide masque l'élément). */
 export const CONTACT = {
   whatsapp: "", // ex. « +212 6 00 00 00 00 »
-  email: "", // ex. « contact@perfectstay.ma »
+  email: "contact@perfectstay.ma",
   adresse: "Casablanca, Maroc",
 };
 
 export const CTA = {
-  principal: "Découvrir le potentiel de mon appartement",
+  principal: "Découvrir le potentiel de mon bien",
   secondaire: "Comment fonctionne Perfect Stay ?",
   audit: "Recevoir mon audit de rentabilité offert",
   court: "Mon audit offert",
@@ -39,9 +39,9 @@ export const NAVIGATION = [
 
 export const HERO = {
   surtitre: "Location courte durée · Casablanca",
-  titre: "Votre appartement vous rapporte-t-il vraiment tout ce qu'il pourrait ?",
+  titre: "Votre bien vous rapporte-t-il vraiment tout ce qu'il pourrait ?",
   texte: "Découvrez le véritable potentiel locatif de votre bien à Casablanca grâce à notre expertise en location courte durée, optimisation des revenus et gestion immobilière.",
-  question: "Quelle est la situation actuelle de votre appartement ?",
+  question: "Quelle est la situation actuelle de votre bien ?",
 };
 
 export const PROFILS: Record<Profil, { titre: string; texte: string; court: string }> = {
@@ -60,7 +60,7 @@ export const PARCOURS: Record<Profil, { intro: string; scenes: Scene[]; conclusi
         id: "vacance",
         surtitre: "La vacance",
         titre: "Chaque mois sans locataire est un manque à gagner.",
-        texte: "Un appartement vacant continue de générer des charges, sans produire de revenus locatifs.",
+        texte: "Un bien vacant continue de générer des charges, sans produire de revenus locatifs.",
       },
       {
         id: "impaye",
@@ -71,7 +71,7 @@ export const PARCOURS: Record<Profil, { intro: string; scenes: Scene[]; conclusi
       {
         id: "rendement",
         surtitre: "Le rendement",
-        titre: "Votre appartement exploite-t-il réellement son potentiel ?",
+        titre: "Votre bien exploite-t-il réellement son potentiel ?",
         texte: "Selon son emplacement, ses caractéristiques et la demande, une autre stratégie locative peut être intéressante.",
       },
     ],
@@ -83,7 +83,7 @@ export const PARCOURS: Record<Profil, { intro: string; scenes: Scene[]; conclusi
       {
         id: "messages",
         surtitre: "Les voyageurs",
-        titre: "Votre appartement génère des revenus. Mais combien de temps vous demande-t-il ?",
+        titre: "Votre bien génère des revenus. Mais combien de temps vous demande-t-il ?",
         texte: "Questions d'arrivée, demandes de check-in, ménage, petites pannes : chaque séjour sollicite votre téléphone.",
       },
       {
@@ -96,7 +96,7 @@ export const PARCOURS: Record<Profil, { intro: string; scenes: Scene[]; conclusi
         id: "portefeuille",
         surtitre: "Le portefeuille",
         titre: "Plus votre portefeuille grandit, plus la gestion devient complexe.",
-        texte: "Deux, trois appartements : les opérations ne s'additionnent pas, elles se multiplient.",
+        texte: "Deux, trois biens : les opérations ne s'additionnent pas, elles se multiplient.",
       },
     ],
     conclusion: { titre: "Passez de la gestion quotidienne au pilotage de votre investissement.", cta: "Découvrir notre solution de gestion" },
@@ -107,7 +107,7 @@ export const PARCOURS: Record<Profil, { intro: string; scenes: Scene[]; conclusi
       {
         id: "disponible",
         surtitre: "Aujourd'hui",
-        titre: "Votre appartement est disponible. Donnons-lui une stratégie.",
+        titre: "Votre bien est disponible. Donnons-lui une stratégie.",
         texte: "Vacant aujourd'hui ou libéré bientôt : c'est le meilleur moment pour choisir la façon dont il sera exploité.",
       },
       {
@@ -123,7 +123,7 @@ export const PARCOURS: Record<Profil, { intro: string; scenes: Scene[]; conclusi
         texte: "Ameublement, photos, annonce, procédures : nous préparons votre bien avant le premier voyageur.",
       },
     ],
-    conclusion: { titre: "Donnez à votre bien une stratégie d'exploitation.", cta: "Évaluer mon appartement" },
+    conclusion: { titre: "Donnez à votre bien une stratégie d'exploitation.", cta: "Évaluer mon bien" },
   },
 };
 
@@ -140,8 +140,8 @@ export const PROGRAMME = {
 
 export const AUDIT = {
   nom: "Perfect Stay Revenue Audit",
-  titre: "Combien votre appartement pourrait-il réellement vous rapporter ?",
-  texte: "Recevez une analyse personnalisée du potentiel locatif de votre appartement à Casablanca, réalisée par notre équipe.",
+  titre: "Combien votre bien pourrait-il réellement vous rapporter ?",
+  texte: "Recevez une analyse personnalisée du potentiel locatif de votre bien à Casablanca, réalisée par notre équipe.",
   contenu: [
     "Le potentiel de chiffre d'affaires en courte durée",
     "Une estimation du taux d'occupation",
@@ -149,13 +149,13 @@ export const AUDIT = {
     "Une comparaison avec la location longue durée lorsque pertinente",
     "Une estimation des charges d'exploitation",
     "Une estimation du revenu net propriétaire",
-    "Les opportunités de valorisation de votre appartement",
+    "Les opportunités de valorisation de votre bien",
     "Les recommandations pour améliorer votre positionnement sur Airbnb et Booking",
   ],
   /** L'audit est réellement facturé 500 MAD (confirmé par Perfect Stay) : le prix barré est légitime. */
   prixHabituel: 500,
   prixActuel: 0,
-  description: "Une analyse personnalisée pour comprendre le potentiel locatif de votre appartement et identifier les opportunités d'amélioration de sa rentabilité.",
+  description: "Une analyse personnalisée pour comprendre le potentiel locatif de votre bien et identifier les opportunités d'amélioration de sa rentabilité.",
 };
 
 /** Tarifs confirmés par Perfect Stay. Ne rien ajouter ici qui n'ait été validé. */
@@ -266,8 +266,8 @@ export const SERVICES: Service[] = [
     groupe: "sejours",
     titre: "Ménage",
     description: "Ménage professionnel et planification des interventions entre chaque séjour, linge compris.",
-    benefice: "Un appartement prêt pour chaque arrivée.",
-    etapes: ["Départ du voyageur", "Ménage planifié", "Appartement prêt"],
+    benefice: "Un bien prêt pour chaque arrivée.",
+    etapes: ["Départ du voyageur", "Ménage planifié", "Bien prêt"],
   },
   {
     id: "qualite",
@@ -297,7 +297,7 @@ export const SERVICES: Service[] = [
 
 export const APPLICATION = {
   titre: "Votre patrimoine. Vos performances. Une visibilité complète.",
-  texte: "Suivez l'exploitation de votre appartement grâce à un système de gestion centralisé.",
+  texte: "Suivez l'exploitation de votre bien grâce à un système de gestion centralisé.",
   mention: "Démonstration : données fictives, à des fins d'illustration uniquement.",
 };
 
@@ -313,7 +313,7 @@ export const METHODE = [
 ];
 
 export const OFFRE = {
-  titre: "Confiez-nous votre appartement. Gardez le contrôle.",
+  titre: "Confiez-nous votre bien. Gardez le contrôle.",
   offre: "Votre premier mois de gestion offert pour tout nouveau mandat éligible.",
   cta: "Recevoir mon audit de rentabilité offert",
   /** Conditions d'éligibilité : texte à valider par Perfect Stay avant publication. */
@@ -363,11 +363,38 @@ export const FAQ: Question[] = [
   },
   {
     question: "Combien de temps faut-il pour démarrer ?",
-    reponse: "Après l'évaluation et la signature du mandat, nous préparons le bien, réalisons les photos et créons l'annonce. Le délai dépend de l'état et de l'équipement de l'appartement.",
+    reponse: "Après l'évaluation et la signature du mandat, nous préparons le bien, réalisons les photos et créons l'annonce. Le délai dépend de l'état et de l'équipement du bien.",
+  },
+];
+
+/*
+  Logements réellement gérés par Perfect Stay, avec photos fournies par l'équipe.
+  Chaque ajout doit avoir l'accord écrit du propriétaire pour l'usage des photos et du chiffre.
+  `loyerMoyen` : loyer moyen en MAD par mois, tel que communiqué par Perfect Stay (à confirmer avant diffusion).
+*/
+export type LogementGere = {
+  nom: string;
+  quartier: string;
+  ville: string;
+  loyerMoyen: number;
+  photos: { src: string; alt: string; legende: string }[];
+};
+export const LOGEMENTS_GERES: LogementGere[] = [
+  {
+    nom: "Shemsi 1 BR",
+    quartier: "Bourgogne",
+    ville: "Casablanca",
+    loyerMoyen: 11500,
+    photos: [
+      { src: "/media/logements/shemsi-salon.webp", alt: "Salon lumineux du Shemsi 1 BR, canapé d'angle beige, baie vitrée sur le quartier et chambre en perspective", legende: "Salon" },
+      { src: "/media/logements/shemsi-cuisine.webp", alt: "Cuisine équipée du Shemsi 1 BR, façades anthracite, plan de travail en marbre et comptoir repas", legende: "Cuisine équipée" },
+      { src: "/media/logements/shemsi-chambre.webp", alt: "Chambre du Shemsi 1 BR avec lit fait en linge blanc et plateau de petit-déjeuner", legende: "Chambre" },
+      { src: "/media/logements/shemsi-balcon.webp", alt: "Balcon du Shemsi 1 BR avec table en bois, plantes et vue sur le quartier de Bourgogne", legende: "Balcon" },
+    ],
   },
 ];
 
 export const PREUVES = {
   titre: "La preuve par les chiffres.",
-  texte: "Témoignages vérifiés, études de cas et exemples de rapports : cette section accueillera uniquement des éléments réels et validés.",
+  texte: "Des logements que nous gérons réellement, et bientôt des témoignages, des études de cas et des rapports. Uniquement des éléments réels et validés.",
 };

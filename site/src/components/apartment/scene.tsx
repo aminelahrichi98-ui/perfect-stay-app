@@ -1,7 +1,7 @@
 "use client";
 
 /*
-  Scène 3D interactive : l'appartement, sa lumière, les points de service et la caméra.
+  Scène 3D interactive : le bien, sa lumière, les points de service et la caméra.
   Chargée à la demande (jamais au premier affichage) et mise en pause hors écran.
 */
 import { ContactShadows, OrbitControls } from "@react-three/drei";
@@ -115,7 +115,7 @@ export default function SceneAppartement({
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.05;
       }}
-      aria-label="Maquette 3D interactive d'un appartement géré par Perfect Stay"
+      aria-label="Maquette 3D interactive d'un bien géré par Perfect Stay"
       role="img"
     >
       <color attach="background" args={["#111315"]} />

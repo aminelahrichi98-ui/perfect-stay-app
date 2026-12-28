@@ -8,7 +8,7 @@ import { MARQUE } from "@/lib/content";
 export const metadata = { title: "Notre expertise", description: "Perfect Stay, expert en performance et rentabilité immobilière à Casablanca : analyse, valorisation, pricing dynamique et gestion complète en location courte durée." };
 
 const EXPERTISES = [
-  { titre: "Analyse de rentabilité", texte: "Nous étudions votre appartement, son quartier et la demande avant de vous recommander une stratégie." },
+  { titre: "Analyse de rentabilité", texte: "Nous étudions votre bien, son quartier et la demande avant de vous recommander une stratégie." },
   { titre: "Valorisation du logement", texte: "Design d'intérieur, équipements et photographie professionnelle : ce qui fait la différence sur une annonce." },
   { titre: "Pricing dynamique", texte: "Le prix de chaque nuit suit la saison, les événements et la concurrence à Casablanca." },
   { titre: "Annonces Airbnb et OTA", texte: "Création et optimisation des annonces sur les plateformes de réservation." },
@@ -27,7 +27,7 @@ export default function PageAPropos() {
           <Revele className="max-w-3xl">
             <Surtitre className="text-or-fonce">Ce que nous faisons</Surtitre>
             <h2 id="titre-expertises" className="titre mt-5 text-[2.2rem] md:text-[3.2rem]">
-              Nous aidons les propriétaires à exploiter le potentiel économique de leur appartement.
+              Nous aidons les propriétaires à exploiter le potentiel économique de leur bien.
             </h2>
           </Revele>
           <ul className="mt-12 grid gap-px overflow-hidden rounded-[1.75rem] border border-charbon/10 bg-charbon/10 sm:grid-cols-2 lg:grid-cols-4">

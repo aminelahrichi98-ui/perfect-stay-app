@@ -263,7 +263,7 @@ export function VisuelPortefeuille({ actif }: { actif: boolean }) {
               <div className="grid aspect-[4/3] place-items-center rounded-xl bg-graphite-2">
                 <BedDouble className="h-7 w-7 text-or/80" />
               </div>
-              <p className="mt-3 text-[0.78rem] text-papier/80">Appartement {i + 1}</p>
+              <p className="mt-3 text-[0.78rem] text-papier/80">Bien {i + 1}</p>
               <div className="mt-2 flex flex-wrap gap-1">
                 {Array.from({ length: 6 + i * 3 }).map((_, k) => (
                   <span key={k} className={cn("h-1.5 w-1.5 rounded-full transition-colors duration-700", etape > i ? (k % 4 === 0 ? "bg-alerte/80" : "bg-or/70") : "bg-white/10")} style={{ transitionDelay: `${k * 60}ms` }} />

@@ -8,7 +8,7 @@ export const metadata = { title: "Tarifs", description: "Commission de gestion P
 export default function PageTarifs() {
   return (
     <Coquille>
-      <EntetePage surtitre="Tarifs" titre="Des tarifs clairs, annoncés avant de commencer." texte="Notre rémunération dépend des revenus de votre appartement : nous gagnons quand vous gagnez." />
+      <EntetePage surtitre="Tarifs" titre="Des tarifs clairs, annoncés avant de commencer." texte="Notre rémunération dépend des revenus de votre bien : nous gagnons quand vous gagnez." />
       <Tarifs />
       <Offre />
     </Coquille>

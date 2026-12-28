@@ -50,7 +50,7 @@ function MaquetteRapport() {
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-[0.7rem] leading-relaxed text-gris-fonce">Illustration de la mise en page. Les chiffres de votre rapport sont établis pour votre appartement.</p>
+        <p className="mt-4 text-[0.7rem] leading-relaxed text-gris-fonce">Illustration de la mise en page. Les chiffres de votre rapport sont établis pour votre bien.</p>
       </div>
     </div>
   );
