@@ -11,6 +11,7 @@ export default async function LayoutMarketing({ children }: { children: React.Re
         libelle="Sections du marketing"
         items={[
           { href: "/marketing", label: "Dépenses publicitaires", exact: true },
+          { href: "/marketing/meta", label: "Meta Ads" },
           { href: "/marketing/publications", label: "Publications" },
           { href: "/marketing/creative", label: "Creative Intelligence" },
         ]}

@@ -16,7 +16,7 @@ await db.exec(`
   grant usage on schema public to authenticated;
   grant usage on schema auth to authenticated;
 `);
-const FICHIERS = ["0001_fondations.sql", "0002_logements.sql", "0003_calendrier.sql", "0005_comptabilite.sql", "0007_operations.sql", "0008_taches.sql", "0009_crm_marketing.sql", "0010_strategie_rh.sql", "0011_versements_sejour.sql", "0012_menage_encaisse_par.sql", "0013_estimateur.sql", "0014_creative_intelligence.sql", "0015_estimateur_v2.sql", "0016_estimateur_pdf.sql", "0017_recrutement.sql", "0018_recrutement_poste_actuel.sql", "0019_recrutement_postes.sql"];
+const FICHIERS = ["0001_fondations.sql", "0002_logements.sql", "0003_calendrier.sql", "0005_comptabilite.sql", "0007_operations.sql", "0008_taches.sql", "0009_crm_marketing.sql", "0010_strategie_rh.sql", "0011_versements_sejour.sql", "0012_menage_encaisse_par.sql", "0013_estimateur.sql", "0014_creative_intelligence.sql", "0015_estimateur_v2.sql", "0016_estimateur_pdf.sql", "0017_recrutement.sql", "0018_recrutement_poste_actuel.sql", "0019_recrutement_postes.sql", "0020_meta_ads.sql"];
 for (let passe = 0; passe < 2; passe++) {
   for (const f of FICHIERS) await db.exec(readFileSync(R + f, "utf8")); // la 2e passe vérifie que les scripts sont relançables
   if (passe === 0) await db.exec(`grant select, insert, update, delete on all tables in schema public to authenticated;`);
@@ -749,5 +749,39 @@ for (const qui of ["abdel", "equipe2", "rhmanager", "chef", "sales", "marketeur"
 await echoue("presta", `insert into public.recrutement_postes (code, nom, pole) values ('intrus','Intrus','Sales / CRM')`, [], "prestataire");
 assert.equal((await comme("amine", `select * from public.recrutement_postes`)).rows.length, 3);
 console.log("✔ postes de recrutement : identifiant et pôle contrôlés, candidats liés à un poste existant, suppression refusée tant qu'il a des candidats, mêmes droits que les candidats");
+
+// ============================ Marketing : lecture automatique de Meta Ads ============================
+// L'écriture se fait côté serveur (clé « service », qui contourne les règles) ; l'application ne peut que lire.
+await db.query(`insert into public.meta_annonces (meta_ad_id, nom, campagne_id, campagne_nom, statut, miniature_url) values ('120210000000001','Audit V1','7','Audit','ACTIVE','https://cdn.test/i.jpg')`);
+await db.query(`insert into public.meta_synchros (statut, declencheur, lignes, annonces) values ('ok','cron',42,3)`);
+await db.query(`insert into public.meta_rapports (jour, contenu, commentaire, modele) values ('2026-12-11', '{"hier":{"leads":6}}', '{"resume":"ok"}', 'claude-sonnet-5-5')`);
+for (const t of ["meta_annonces", "meta_synchros", "meta_rapports"]) {
+  assert.equal((await comme("marketeur", `select * from public.${t}`)).rows.length, 1, `${t} lisible avec le droit Marketing`);
+  assert.equal((await comme("amine", `select * from public.${t}`)).rows.length, 1);
+  for (const qui of ["abdel", "equipe2", "rhmanager", "presta", "proprio", "recruteur"]) assert.equal((await comme(qui, `select * from public.${t}`)).rows.length, 0, `${qui} ne doit pas lire ${t}`);
+}
+await echoue("marketeur", `insert into public.meta_annonces (meta_ad_id, nom) values ('120210000000002','Intrus')`, [], "écriture depuis l'application sur meta_annonces");
+await echoue("marketeur", `insert into public.meta_rapports (jour, contenu) values ('2026-12-12','{}')`, [], "écriture depuis l'application sur meta_rapports");
+await echoue("amine", `insert into public.meta_synchros (statut) values ('ok')`, [], "même un administrateur n'écrit pas dans le journal depuis l'application");
+assert.equal((await comme("marketeur", `update public.meta_rapports set modele='x' returning jour`)).rowCount, 0);
+assert.equal((await comme("marketeur", `delete from public.meta_synchros returning id`)).rowCount, 0);
+// Contrôles de cohérence
+for (const [sql, motif] of [
+  [`insert into public.meta_annonces (meta_ad_id) values ('abc')`, "identifiant de publicité invalide"],
+  [`insert into public.meta_annonces (meta_ad_id, miniature_url) values ('120210000000009','http://cdn.test/i.jpg')`, "miniature en http"],
+  [`insert into public.meta_synchros (statut) values ('termine')`, "statut de mise à jour inconnu"],
+  [`insert into public.meta_synchros (declencheur) values ('robot')`, "déclencheur inconnu"],
+]) {
+  let err = null;
+  try { await db.query(sql); } catch (e) { err = e; }
+  assert.ok(err, `devrait échouer : ${motif}`);
+}
+// Une ligne par publicité et par jour : relancer la mise à jour met à jour, ne double jamais une dépense
+const jour = `insert into public.ci_performances (meta_ad_id, date_debut, date_fin, depenses, impressions, clics, leads, devise) values ('120210000000001','2026-12-11','2026-12-11',$1,3000,60,$2,'MAD') on conflict (meta_ad_id, date_debut, date_fin) do update set depenses = excluded.depenses, leads = excluded.leads`;
+await db.query(jour, [100, 5]);
+await db.query(jour, [110, 6]);
+const rows = (await db.query(`select depenses::float8 d, leads from public.ci_performances where meta_ad_id='120210000000001' and date_debut='2026-12-11'`)).rows;
+assert.deepEqual(rows, [{ d: 110, leads: 6 }]);
+console.log("✔ Meta Ads : lecture réservée au droit Marketing, aucune écriture depuis l'application, valeurs contrôlées, une ligne par publicité et par jour");
 
 console.log("\nTOUS LES CONTRÔLES SQL SONT OK");
